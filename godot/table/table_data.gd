@@ -1,0 +1,215 @@
+class_name TableData
+extends RefCounted
+## Formato tavolo versione 3: lettura e validazione di dati non fidati.
+
+const VERSION := 3
+const MAX_ELEMENTS := 400
+const MAX_MISSIONS := 4
+const MAX_MOTIFS := 12
+## per tipo: numeri obbligatori, poi eventuale lista di punti [nome, componenti, minimo]
+const TYPES := {
+	"flipper": [["x", "z"], []],
+	"plunger": [["x", "z"], []],
+	"wall": [["x1", "z1", "x2", "z2"], []],
+	"gate": [["x1", "z1", "x2", "z2"], []],
+	"bumper": [["x", "z"], []],
+	"sling": [[], ["points", 2, 3]],
+	"target": [["x", "z"], []],
+	"rollover": [["x", "z"], []],
+	"kicker": [["x", "z"], []],
+	"spinner": [["x", "z"], []],
+	"magnet": [["x", "z"], []],
+	"lamp": [["x", "z"], []],
+	"ramp": [[], ["path", 3, 2]],
+	"label": [["x", "z"], []],
+	"emblem": [["x", "z"], []],
+}
+## campi numerici facoltativi e loro intervallo
+const RANGES := {
+	"angle": [-360.0, 360.0], "radius": [0.04, 1.2], "width": [0.1, 2.0], "mouth": [0.2, 2.0], "eject": [-360.0, 360.0],
+	"power": [1.0, 20.0], "score": [0.0, 1000000.0], "force": [1.0, 20.0], "thickness": [0.02, 0.5], "bounce": [0.0, 1.0], "height": [0.02, 0.6], "size": [0.05, 4.0],
+}
+const TEXT_FIELDS := ["text", "group", "side", "mission", "color", "only", "shape"]
+
+
+static func parse(text: String) -> Dictionary:
+	var json := JSON.new()
+	if json.parse(text) != OK:
+		return _fail(["JSON non valido alla riga %d: %s" % [json.get_error_line(), json.get_error_message()]])
+	return check(json.data)
+
+
+## Valida un tavolo già letto; i file versione 2 vengono convertiti.
+static func check(data: Variant) -> Dictionary:
+	if not data is Dictionary:
+		return _fail(["Il file non contiene un tavolo."])
+	if data.get("version") == 2 or data.get("version") == 2.0:
+		data = _upgrade(data)
+	if data.get("version") != VERSION and data.get("version") != float(VERSION):
+		return _fail(["Versione non supportata (attesa: %d)." % VERSION])
+	var errors: Array[String] = []
+	for key in ["id", "name"]:
+		if not _text(data.get(key), 1, 80):
+			errors.append("%s: testo richiesto (massimo 80 caratteri)." % key)
+	if _text(data.get("id"), 1, 80) and data.id != str(data.id).validate_filename():
+		errors.append("id: contiene caratteri non ammessi.")
+	_points(data.get("outline"), 2, 3, 3, "outline", errors)
+	_check_theme(data.get("theme", {}), errors)
+	_check_art(data.get("art", {}), errors)
+	_check_missions(data, errors)
+	_check_images(data.get("images", {}), errors)
+	_check_rules(data.get("rules", {}), errors)
+	var elements: Variant = data.get("elements")
+	if not elements is Array:
+		errors.append("elements: lista richiesta.")
+		return _fail(errors)
+	if elements.size() > MAX_ELEMENTS:
+		return _fail(["Troppi elementi (massimo %d)." % MAX_ELEMENTS])
+	var ids := {}
+	var counts := {}
+	for i in elements.size():
+		var e: Variant = elements[i]
+		var at := "elements[%d]" % i
+		if not e is Dictionary or not e.get("type") is String or not TYPES.has(e.type):
+			errors.append("%s: tipo sconosciuto." % at)
+			continue
+		var id: Variant = e.get("id")
+		if not _text(id, 1, 80) or ids.has(id):
+			errors.append("%s: id mancante o duplicato." % at)
+		else:
+			ids[id] = true
+		counts[e.type] = counts.get(e.type, 0) + 1
+		for key in TYPES[e.type][0]:
+			if not _number(e.get(key)):
+				errors.append("%s.%s: numero richiesto." % [at, key])
+		var list: Array = TYPES[e.type][1]
+		if not list.is_empty():
+			_points(e.get(list[0]), list[1], list[1], list[2], "%s.%s" % [at, list[0]], errors)
+		for key: String in RANGES:
+			if e.has(key) and not ((e[key] is float or e[key] is int) and e[key] >= RANGES[key][0] and e[key] <= RANGES[key][1]):
+				errors.append("%s.%s: numero tra %s e %s richiesto." % [at, key, RANGES[key][0], RANGES[key][1]])
+		for key: String in TEXT_FIELDS:
+			if e.has(key) and not _text(e[key], 0, 60):
+				errors.append("%s.%s: testo richiesto." % [at, key])
+		for key: String in ["drop", "arrow"]:
+			if e.has(key) and not e[key] is bool:
+				errors.append("%s.%s: vero o falso richiesto." % [at, key])
+	if counts.get("flipper", 0) < 1:
+		errors.append("Il tavolo non ha flipper.")
+	if counts.get("plunger", 0) != 1:
+		errors.append("Serve esattamente un lanciatore.")
+	if not errors.is_empty():
+		return _fail(errors.slice(0, 8))
+	return {"ok": true, "table": data, "errors": errors}
+
+
+static func load_file(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return _fail(["File non trovato: %s" % path])
+	return parse(FileAccess.get_file_as_string(path))
+
+
+static func _upgrade(old: Dictionary) -> Dictionary:
+	var table := old.duplicate(true)
+	table.version = VERSION
+	table.theme = {"title": str(old.get("name", "FLIPPER"))}
+	table.art = {"motifs": []}
+	table.missions = []
+	table.finale = {}
+	return table
+
+
+static func _check_theme(theme: Variant, errors: Array[String]) -> void:
+	if not theme is Dictionary:
+		errors.append("theme: oggetto richiesto.")
+		return
+	for key in ["title", "subtitle", "emblem", "background"]:
+		if theme.has(key) and not _text(theme[key], 0, 60):
+			errors.append("theme.%s: testo troppo lungo o non valido." % key)
+	for key in ["colors", "texts", "materials"]:
+		var group: Variant = theme.get(key, {})
+		if not group is Dictionary or not group.values().all(func(v: Variant) -> bool: return _text(v, 0, 120)):
+			errors.append("theme.%s: testi richiesti." % key)
+
+
+static func _check_art(art: Variant, errors: Array[String]) -> void:
+	if not art is Dictionary or not art.get("motifs", []) is Array or art.get("motifs", []).size() > MAX_MOTIFS:
+		errors.append("art: elenco di al massimo %d motivi richiesto." % MAX_MOTIFS)
+		return
+	for m: Variant in art.get("motifs", []):
+		if not m is Dictionary or not ["web", "rays", "ring"].has(m.get("type")) \
+				or not ["x", "z", "radius"].all(func(k: String) -> bool: return _number(m.get(k))) \
+				or not ["count", "gap"].all(func(k: String) -> bool: return not m.has(k) or (_number(m[k]) and m[k] > 0.0)) \
+				or (m.has("color") and not _text(m.color, 0, 20)):
+			errors.append("art: motivo non valido.")
+			return
+
+
+static func _check_missions(data: Dictionary, errors: Array[String]) -> void:
+	var missions: Variant = data.get("missions", [])
+	if not missions is Array or missions.size() > MAX_MISSIONS:
+		errors.append("missions: al massimo %d." % MAX_MISSIONS)
+		return
+	var ids := {}
+	for m: Variant in missions:
+		if not m is Dictionary or not _text(m.get("id"), 1, 40) or ids.has(m.get("id")) or m.get("id") == "finale" \
+				or not Missions.EVENTS.has(m.get("event")) \
+				or not ["easy", "classic"].all(func(k: String) -> bool: return not m.has(k) or (_number(m[k]) and m[k] >= 1 and m[k] <= 50)) \
+				or not ["name", "hint"].all(func(k: String) -> bool: return not m.has(k) or _text(m[k], 0, 120)):
+			errors.append("missions: missione non valida.")
+			return
+		ids[m.id] = true
+	var finale: Variant = data.get("finale", {})
+	if not finale is Dictionary or (not finale.is_empty() and not Missions.EVENTS.has(finale.get("event"))) \
+			or (finale is Dictionary and ["name", "hint"].any(func(k: String) -> bool: return finale.has(k) and not _text(finale[k], 0, 120))) \
+			or (finale is Dictionary and finale.has("balls") and not _within(finale.balls, 2, 6)):
+		errors.append("finale: non valido.")
+
+
+static func _check_images(images: Variant, errors: Array[String]) -> void:
+	if not images is Dictionary:
+		errors.append("images: oggetto richiesto.")
+		return
+	for key: Variant in images:
+		if not ImageCodec.SLOTS.has(key) or not images[key] is String or ImageCodec.texture(images[key]) == null:
+			errors.append("images: immagine «%s» non valida." % str(key).left(30))
+
+
+static func _check_rules(rules: Variant, errors: Array[String]) -> void:
+	if not rules is Dictionary:
+		errors.append("rules: oggetto richiesto.")
+		return
+	for mode: Variant in rules:
+		var values: Variant = rules[mode]
+		if not Modes.ALL.has(mode) or not values is Dictionary \
+				or not values.keys().all(func(k: Variant) -> bool: return Modes.LIMITS.has(k) and _within(values[k], Modes.LIMITS[k][0], Modes.LIMITS[k][1])):
+			errors.append("rules: valori non validi.")
+			return
+
+
+static func _within(v: Variant, low: float, high: float) -> bool:
+	return (v is float or v is int) and v >= low and v <= high
+
+
+static func _fail(errors: Array) -> Dictionary:
+	var typed: Array[String] = []
+	typed.assign(errors)
+	return {"ok": false, "table": {}, "errors": typed}
+
+
+static func _number(v: Variant) -> bool:
+	return (v is float or v is int) and is_finite(v) and absf(v) <= 1000.0
+
+
+static func _text(v: Variant, minimum: int, maximum: int) -> bool:
+	return v is String and v.length() >= minimum and v.length() <= maximum
+
+
+static func _points(v: Variant, size: int, max_size: int, minimum: int, at: String, errors: Array[String]) -> void:
+	if not v is Array or v.size() < minimum or v.size() > 200:
+		errors.append("%s: da %d a 200 punti." % [at, minimum])
+		return
+	for p: Variant in v:
+		if not p is Array or p.size() < size or p.size() > max_size or not p.all(_number):
+			errors.append("%s: punto non valido." % at)
+			return

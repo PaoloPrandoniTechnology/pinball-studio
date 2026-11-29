@@ -1,0 +1,71 @@
+class_name Part
+extends Node3D
+## Base dei componenti del tavolo.
+
+signal struck(part: Part, kind: String, ball: Ball)
+
+var data: Dictionary
+var color := Color.WHITE
+var glow_level := 0.0
+var _glow_materials: Array[StandardMaterial3D] = []
+var _recent := {}  # id pallina → tempo residuo, contro i doppi colpi
+
+
+func setup(p_data: Dictionary, p_color: Color) -> void:
+	data = p_data
+	color = p_color
+	position = Vector3(data.get("x", 0.0), 0.0, data.get("z", 0.0))
+	rotation.y = deg_to_rad(data.get("angle", 0.0))
+	_build()
+
+
+func _build() -> void:
+	pass
+
+
+func reset() -> void:
+	pass
+
+
+## Materiale luminoso che lampeggia quando il componente viene colpito.
+func glowing(c: Color, base := 0.35) -> StandardMaterial3D:
+	var m := Shapes.material(c, 0.15, 0.3, base)
+	m.set_meta("base", base)
+	_glow_materials.append(m)
+	return m
+
+
+func flash() -> void:
+	glow_level = 1.0
+
+
+func fresh(ball: Ball, gap := 0.12) -> bool:
+	var key := ball.get_instance_id()
+	if _recent.has(key):
+		return false
+	_recent[key] = gap
+	return true
+
+
+func _physics_process(delta: float) -> void:
+	for key in _recent.keys():
+		_recent[key] -= delta
+		if _recent[key] <= 0.0:
+			_recent.erase(key)
+	_tick(delta)
+
+
+func _tick(_delta: float) -> void:
+	pass
+
+
+func _process(delta: float) -> void:
+	if glow_level > 0.0:
+		glow_level = maxf(0.0, glow_level - delta * 4.0)
+		for m in _glow_materials:
+			m.emission_energy_multiplier = float(m.get_meta("base")) + glow_level * 5.0
+		_animate(glow_level)
+
+
+func _animate(_level: float) -> void:
+	pass

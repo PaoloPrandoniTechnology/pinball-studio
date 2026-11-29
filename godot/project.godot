@@ -1,0 +1,42 @@
+config_version=5
+
+[application]
+
+config/name="Pinball Studio"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+boot_splash/bg_color=Color(0.02, 0.03, 0.08, 1)
+boot_splash/show_image=false
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[importer_defaults]
+
+texture={
+"compress/high_quality": true,
+"compress/mode": 2,
+"mipmaps/generate": true
+}
+
+[physics]
+
+common/physics_ticks_per_second=480
+common/max_physics_steps_per_frame=32
+3d/physics_engine="Jolt Physics"
+jolt_physics_3d/simulation/penetration_slop=0.002
+jolt_physics_3d/simulation/speculative_contact_distance=0.004
+jolt_physics_3d/simulation/bounce_velocity_threshold=0.4
+; senza questo limite la rotazione si ferma a 47 rad/s e la pallina striscia
+jolt_physics_3d/limits/max_angular_velocity=260.0
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3
+textures/vram_compression/import_etc2_astc=false

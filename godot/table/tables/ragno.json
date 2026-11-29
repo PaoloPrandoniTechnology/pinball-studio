@@ -1,0 +1,859 @@
+{
+ "version": 3,
+ "id": "ragno",
+ "name": "Il Ragno Notturno",
+ "theme": {
+  "title": "RAGNO NOTTURNO",
+  "subtitle": "Città in pericolo",
+  "emblem": "ragno",
+  "colors": {
+   "primary": "#e3101f",
+   "secondary": "#1457ff",
+   "accent": "#ffc53d",
+   "rail": "#c9d4e6",
+   "floor_a": "#0b1550",
+   "floor_b": "#8d0716",
+   "sky": "#05071a",
+   "horizon": "#2a1450",
+   "window": "#ffd27a"
+  },
+  "texts": {
+   "wizard": "SALVA LA CITTÀ!",
+   "magnet": "NELLA RAGNATELA!",
+   "ramp": "ZAP!",
+   "bank": "CRIMINALI FERMATI"
+  }
+ },
+ "outline": [
+  [
+   -2.7,
+   5.4
+  ],
+  [
+   -2.7,
+   -2.7
+  ],
+  [
+   -2.677,
+   -3.052
+  ],
+  [
+   -2.608,
+   -3.399
+  ],
+  [
+   -2.494,
+   -3.733
+  ],
+  [
+   -2.338,
+   -4.05
+  ],
+  [
+   -2.142,
+   -4.344
+  ],
+  [
+   -1.909,
+   -4.609
+  ],
+  [
+   -1.644,
+   -4.842
+  ],
+  [
+   -1.35,
+   -5.038
+  ],
+  [
+   -1.033,
+   -5.194
+  ],
+  [
+   -0.699,
+   -5.308
+  ],
+  [
+   -0.352,
+   -5.377
+  ],
+  [
+   0,
+   -5.4
+  ],
+  [
+   0.352,
+   -5.377
+  ],
+  [
+   0.699,
+   -5.308
+  ],
+  [
+   1.033,
+   -5.194
+  ],
+  [
+   1.35,
+   -5.038
+  ],
+  [
+   1.644,
+   -4.842
+  ],
+  [
+   1.909,
+   -4.609
+  ],
+  [
+   2.142,
+   -4.344
+  ],
+  [
+   2.338,
+   -4.05
+  ],
+  [
+   2.494,
+   -3.733
+  ],
+  [
+   2.608,
+   -3.399
+  ],
+  [
+   2.677,
+   -3.052
+  ],
+  [
+   2.7,
+   -2.7
+  ],
+  [
+   2.7,
+   5.4
+  ]
+ ],
+ "elements": [
+  {
+   "id": "plunger-1",
+   "type": "plunger",
+   "x": 2.43,
+   "z": 4.8
+  },
+  {
+   "id": "wall-2",
+   "type": "wall",
+   "x1": 2.16,
+   "z1": -2.4,
+   "x2": 2.16,
+   "z2": 5.4
+  },
+  {
+   "id": "wall-3",
+   "type": "wall",
+   "x1": 2.16,
+   "z1": 4.97,
+   "x2": 2.7,
+   "z2": 4.97
+  },
+  {
+   "id": "gate-4",
+   "type": "gate",
+   "x1": 2.16,
+   "z1": -2.4,
+   "x2": 2.7,
+   "z2": -2.85
+  },
+  {
+   "id": "wall-5",
+   "type": "wall",
+   "x1": -2.7,
+   "z1": -1.95,
+   "x2": -2.28,
+   "z2": -1.5,
+   "color": "secondary"
+  },
+  {
+   "id": "flipper-6",
+   "type": "flipper",
+   "x": -1.225,
+   "z": 4.2,
+   "side": "left"
+  },
+  {
+   "id": "flipper-7",
+   "type": "flipper",
+   "x": 0.6749999999999999,
+   "z": 4.2,
+   "side": "right"
+  },
+  {
+   "id": "wall-8",
+   "type": "wall",
+   "x1": -2.15,
+   "z1": 2.7,
+   "x2": -2.15,
+   "z2": 3.65
+  },
+  {
+   "id": "wall-9",
+   "type": "wall",
+   "x1": -2.15,
+   "z1": 3.65,
+   "x2": -1.3,
+   "z2": 4.17
+  },
+  {
+   "id": "sling-10",
+   "type": "sling",
+   "points": [
+    [
+     -1.72,
+     2.55
+    ],
+    [
+     -1.72,
+     3.25
+    ],
+    [
+     -1.25,
+     3.58
+    ]
+   ]
+  },
+  {
+   "id": "rollover-11",
+   "type": "rollover",
+   "x": -1.94,
+   "z": 3.1,
+   "group": "inlane"
+  },
+  {
+   "id": "wall-12",
+   "type": "wall",
+   "x1": -2.7,
+   "z1": 2.3,
+   "x2": -2.17,
+   "z2": 2.68,
+   "only": "facile",
+   "color": "accent"
+  },
+  {
+   "id": "wall-13",
+   "type": "wall",
+   "x1": 1.6,
+   "z1": 2.7,
+   "x2": 1.6,
+   "z2": 3.65
+  },
+  {
+   "id": "wall-14",
+   "type": "wall",
+   "x1": 1.6,
+   "z1": 3.65,
+   "x2": 0.75,
+   "z2": 4.17
+  },
+  {
+   "id": "sling-15",
+   "type": "sling",
+   "points": [
+    [
+     1.17,
+     2.55
+    ],
+    [
+     1.17,
+     3.25
+    ],
+    [
+     0.7,
+     3.58
+    ]
+   ]
+  },
+  {
+   "id": "rollover-16",
+   "type": "rollover",
+   "x": 1.39,
+   "z": 3.1,
+   "group": "inlane"
+  },
+  {
+   "id": "wall-17",
+   "type": "wall",
+   "x1": 2.15,
+   "z1": 2.3,
+   "x2": 1.62,
+   "z2": 2.68,
+   "only": "facile",
+   "color": "accent"
+  },
+  {
+   "id": "bumper-18",
+   "type": "bumper",
+   "x": -0.9,
+   "z": -2.55,
+   "radius": 0.31,
+   "color": "primary"
+  },
+  {
+   "id": "bumper-19",
+   "type": "bumper",
+   "x": 0.35,
+   "z": -2.55,
+   "radius": 0.31,
+   "color": "secondary"
+  },
+  {
+   "id": "bumper-20",
+   "type": "bumper",
+   "x": -0.275,
+   "z": -1.6,
+   "radius": 0.31,
+   "color": "accent"
+  },
+  {
+   "id": "rollover-21",
+   "type": "rollover",
+   "x": -0.85,
+   "z": -3.7,
+   "group": "top"
+  },
+  {
+   "id": "rollover-22",
+   "type": "rollover",
+   "x": -0.275,
+   "z": -3.7,
+   "group": "top"
+  },
+  {
+   "id": "rollover-23",
+   "type": "rollover",
+   "x": 0.3,
+   "z": -3.7,
+   "group": "top"
+  },
+  {
+   "id": "wall-24",
+   "type": "wall",
+   "x1": -1.14,
+   "z1": -3.95,
+   "x2": -1.14,
+   "z2": -3.45,
+   "height": 0.22
+  },
+  {
+   "id": "wall-25",
+   "type": "wall",
+   "x1": -0.56,
+   "z1": -3.95,
+   "x2": -0.56,
+   "z2": -3.45,
+   "height": 0.22
+  },
+  {
+   "id": "wall-26",
+   "type": "wall",
+   "x1": 0.01,
+   "z1": -3.95,
+   "x2": 0.01,
+   "z2": -3.45,
+   "height": 0.22
+  },
+  {
+   "id": "wall-27",
+   "type": "wall",
+   "x1": 0.59,
+   "z1": -3.95,
+   "x2": 0.59,
+   "z2": -3.45,
+   "height": 0.22
+  },
+  {
+   "id": "target-28",
+   "type": "target",
+   "x": -1,
+   "z": -0.45,
+   "angle": 18,
+   "width": 0.22,
+   "drop": true,
+   "group": "ovest",
+   "color": "accent"
+  },
+  {
+   "id": "target-29",
+   "type": "target",
+   "x": 0.45,
+   "z": -0.45,
+   "angle": -18,
+   "width": 0.22,
+   "drop": true,
+   "group": "est",
+   "color": "accent"
+  },
+  {
+   "id": "target-30",
+   "type": "target",
+   "x": -0.78,
+   "z": -0.52,
+   "angle": 18,
+   "width": 0.22,
+   "drop": true,
+   "group": "ovest",
+   "color": "accent"
+  },
+  {
+   "id": "target-31",
+   "type": "target",
+   "x": 0.23,
+   "z": -0.52,
+   "angle": -18,
+   "width": 0.22,
+   "drop": true,
+   "group": "est",
+   "color": "accent"
+  },
+  {
+   "id": "target-32",
+   "type": "target",
+   "x": -0.56,
+   "z": -0.5900000000000001,
+   "angle": 18,
+   "width": 0.22,
+   "drop": true,
+   "group": "ovest",
+   "color": "accent"
+  },
+  {
+   "id": "target-33",
+   "type": "target",
+   "x": 0.01,
+   "z": -0.5900000000000001,
+   "angle": -18,
+   "width": 0.22,
+   "drop": true,
+   "group": "est",
+   "color": "accent"
+  },
+  {
+   "id": "ramp-34",
+   "type": "ramp",
+   "path": [
+    [
+     -1.65,
+     0,
+     0.85
+    ],
+    [
+     -1.81,
+     0.12,
+     0.1
+    ],
+    [
+     -1.86,
+     0.32,
+     -0.75
+    ],
+    [
+     -1.88,
+     0.48,
+     -1.6
+    ],
+    [
+     -2.13,
+     0.53,
+     -2.12
+    ],
+    [
+     -2.38,
+     0.5,
+     -1.55
+    ],
+    [
+     -2.41,
+     0.46,
+     -0.45
+    ],
+    [
+     -2.31,
+     0.43,
+     0.65
+    ],
+    [
+     -2.12,
+     0.4,
+     1.65
+    ],
+    [
+     -1.93,
+     0.37,
+     2.35
+    ]
+   ],
+   "width": 0.5,
+   "mouth": 0.82,
+   "color": "primary"
+  },
+  {
+   "id": "ramp-35",
+   "type": "ramp",
+   "path": [
+    [
+     1.1,
+     0,
+     0.85
+    ],
+    [
+     1.26,
+     0.12,
+     0.1
+    ],
+    [
+     1.31,
+     0.32,
+     -0.75
+    ],
+    [
+     1.33,
+     0.48,
+     -1.6
+    ],
+    [
+     1.58,
+     0.53,
+     -2.12
+    ],
+    [
+     1.83,
+     0.5,
+     -1.55
+    ],
+    [
+     1.86,
+     0.46,
+     -0.45
+    ],
+    [
+     1.76,
+     0.43,
+     0.65
+    ],
+    [
+     1.57,
+     0.4,
+     1.65
+    ],
+    [
+     1.38,
+     0.37,
+     2.35
+    ]
+   ],
+   "width": 0.5,
+   "mouth": 0.82,
+   "color": "secondary"
+  },
+  {
+   "id": "spinner-36",
+   "type": "spinner",
+   "x": -2.38,
+   "z": -3,
+   "angle": -14,
+   "width": 0.5,
+   "color": "accent"
+  },
+  {
+   "id": "kicker-37",
+   "type": "kicker",
+   "x": -0.275,
+   "z": -0.98,
+   "eject": -68,
+   "power": 7.5,
+   "color": "accent"
+  },
+  {
+   "id": "magnet-38",
+   "type": "magnet",
+   "x": -0.275,
+   "z": 1.05
+  },
+  {
+   "id": "lamp-39",
+   "type": "lamp",
+   "x": -1.12,
+   "z": 1.75,
+   "radius": 0.08,
+   "arrow": true,
+   "angle": 26,
+   "mission": "ragnatela",
+   "color": "primary"
+  },
+  {
+   "id": "lamp-40",
+   "type": "lamp",
+   "x": -1.29,
+   "z": 1.41,
+   "radius": 0.08,
+   "arrow": true,
+   "angle": 26,
+   "mission": "ragnatela",
+   "color": "primary"
+  },
+  {
+   "id": "lamp-41",
+   "type": "lamp",
+   "x": -1.46,
+   "z": 1.0699999999999998,
+   "radius": 0.08,
+   "arrow": true,
+   "angle": 26,
+   "mission": "ragnatela",
+   "color": "primary"
+  },
+  {
+   "id": "lamp-42",
+   "type": "lamp",
+   "x": -0.74,
+   "z": -0.05,
+   "radius": 0.1,
+   "arrow": true,
+   "angle": -18,
+   "mission": "criminali",
+   "color": "accent"
+  },
+  {
+   "id": "lamp-43",
+   "type": "lamp",
+   "x": 0.57,
+   "z": 1.75,
+   "radius": 0.08,
+   "arrow": true,
+   "angle": -26,
+   "mission": "ragnatela",
+   "color": "primary"
+  },
+  {
+   "id": "lamp-44",
+   "type": "lamp",
+   "x": 0.74,
+   "z": 1.41,
+   "radius": 0.08,
+   "arrow": true,
+   "angle": -26,
+   "mission": "ragnatela",
+   "color": "primary"
+  },
+  {
+   "id": "lamp-45",
+   "type": "lamp",
+   "x": 0.91,
+   "z": 1.0699999999999998,
+   "radius": 0.08,
+   "arrow": true,
+   "angle": -26,
+   "mission": "ragnatela",
+   "color": "primary"
+  },
+  {
+   "id": "lamp-46",
+   "type": "lamp",
+   "x": 0.19,
+   "z": -0.05,
+   "radius": 0.1,
+   "arrow": true,
+   "angle": 18,
+   "mission": "criminali",
+   "color": "accent"
+  },
+  {
+   "id": "lamp-47",
+   "type": "lamp",
+   "x": -0.275,
+   "z": 0.35,
+   "radius": 0.12,
+   "arrow": true,
+   "angle": 0,
+   "mission": "finale",
+   "color": "secondary"
+  },
+  {
+   "id": "lamp-48",
+   "type": "lamp",
+   "x": -0.875,
+   "z": 2.59,
+   "radius": 0.075,
+   "color": "primary"
+  },
+  {
+   "id": "lamp-49",
+   "type": "lamp",
+   "x": -0.575,
+   "z": 2.47,
+   "radius": 0.075,
+   "color": "secondary"
+  },
+  {
+   "id": "lamp-50",
+   "type": "lamp",
+   "x": -0.275,
+   "z": 2.35,
+   "radius": 0.075,
+   "color": "primary"
+  },
+  {
+   "id": "lamp-51",
+   "type": "lamp",
+   "x": 0.025,
+   "z": 2.47,
+   "radius": 0.075,
+   "color": "secondary"
+  },
+  {
+   "id": "lamp-52",
+   "type": "lamp",
+   "x": 0.325,
+   "z": 2.59,
+   "radius": 0.075,
+   "color": "primary"
+  },
+  {
+   "id": "emblem-d1",
+   "type": "emblem",
+   "x": -0.275,
+   "z": 2.95,
+   "size": 1,
+   "shape": "ragno",
+   "color": "ink"
+  },
+  {
+   "id": "label-d2",
+   "type": "label",
+   "x": -1.1,
+   "z": 2.15,
+   "angle": 26,
+   "color": "primary",
+   "size": 0.15,
+   "text": "RAGNATELA"
+  },
+  {
+   "id": "label-d3",
+   "type": "label",
+   "x": 0.55,
+   "z": 2.15,
+   "angle": -26,
+   "color": "secondary",
+   "size": 0.15,
+   "text": "RAGNATELA"
+  },
+  {
+   "id": "label-d4",
+   "type": "label",
+   "x": -0.85,
+   "z": -0.22,
+   "angle": 18,
+   "color": "accent",
+   "size": 0.15,
+   "text": "CRIMINALI"
+  },
+  {
+   "id": "label-d5",
+   "type": "label",
+   "x": 0.3,
+   "z": -0.22,
+   "angle": -18,
+   "color": "accent",
+   "size": 0.15,
+   "text": "CRIMINALI"
+  },
+  {
+   "id": "label-d6",
+   "type": "label",
+   "x": -0.275,
+   "z": 4.75,
+   "angle": 0,
+   "color": "accent",
+   "size": 0.15,
+   "text": "RAGNO NOTTURNO"
+  }
+ ],
+ "art": {
+  "motifs": [
+   {
+    "type": "rays",
+    "x": -0.27,
+    "z": 2.6,
+    "radius": 2.2,
+    "count": 18,
+    "color": "primary"
+   },
+   {
+    "type": "web",
+    "x": -0.27,
+    "z": -2.2,
+    "radius": 3.4,
+    "count": 16,
+    "gap": 0.42,
+    "color": "#9eb8ff"
+   },
+   {
+    "type": "web",
+    "x": -0.27,
+    "z": 1.05,
+    "radius": 1.5,
+    "count": 12,
+    "gap": 0.24,
+    "color": "#9eb8ff"
+   },
+   {
+    "type": "web",
+    "x": -2.7,
+    "z": 5.4,
+    "radius": 2.2,
+    "count": 20,
+    "gap": 0.3,
+    "color": "#9eb8ff"
+   },
+   {
+    "type": "web",
+    "x": 2.16,
+    "z": 5.4,
+    "radius": 2.2,
+    "count": 20,
+    "gap": 0.3,
+    "color": "#9eb8ff"
+   },
+   {
+    "type": "ring",
+    "x": -0.27,
+    "z": -2.25,
+    "radius": 1.15,
+    "color": "accent"
+   }
+  ]
+ },
+ "missions": [
+  {
+   "id": "ragnatela",
+   "name": "Ragnatela",
+   "hint": "Lancia la ragnatela: tira nelle RAMPE",
+   "event": "ramp",
+   "easy": 2,
+   "classic": 3
+  },
+  {
+   "id": "criminali",
+   "name": "Criminali",
+   "hint": "Ferma i criminali: abbatti i BANCHI di bersagli",
+   "event": "bank",
+   "easy": 1,
+   "classic": 2
+  }
+ ],
+ "finale": {
+  "name": "Salva la città",
+  "hint": "Salva la città: manda la pallina nella BUCA al centro!",
+  "event": "kicker"
+ }
+}
