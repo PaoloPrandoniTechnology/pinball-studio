@@ -337,6 +337,8 @@ Lo script lancia i test e crea `release/PinballStudio3D.exe`.
 - Suoni e modelli 3D sono generati dal codice.
 - Realizzato con l'aiuto di [Claude Code](https://claude.com/claude-code).
 
-Per il codice e i contenuti originali di questo progetto non è ancora stata scelta una licenza di riutilizzo.
+Il codice e i contenuti originali di Pinball Studio sono distribuiti con **licenza MIT**: puoi usarli, modificarli e
+ridistribuirli, anche per scopi commerciali, conservando l'avviso di copyright. Il testo è nel file [LICENSE](LICENSE).
+Godot e le texture mantengono le licenze indicate sopra.
 
 Buona partita! 🎯
