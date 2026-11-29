@@ -331,7 +331,7 @@ Lo script lancia i test e crea `release/PinballStudio3D.exe`.
 
 ## 🙏 Crediti e licenze
 
-- Motore: [Godot Engine](https://godotengine.org/), licenza MIT (vedi [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)).
+- Motore: [Godot Engine](https://godotengine.org/), licenza MIT (vedi [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 - Texture e cieli: [ambientCG](https://ambientcg.com/) e [Poly Haven](https://polyhaven.com/), licenza CC0
   (elenco in [godot/assets/FONTI.md](godot/assets/FONTI.md)).
 - Suoni e modelli 3D sono generati dal codice.
