@@ -51,7 +51,7 @@ static func create(type: String, at: Vector2, id: String) -> Dictionary:
 		"spinner":
 			e.merge({"angle": 0.0, "width": 0.5})
 		"lamp":
-			e.merge({"radius": 0.1, "style": "arrow", "color": "primary", "mission": ""})
+			e.merge({"radius": 0.1, "style": "insert", "color": "primary", "mission": ""})
 		"label":
 			e.merge({"angle": 0.0, "size": 0.16, "text": "SCRITTA", "color": "accent"})
 		"emblem":

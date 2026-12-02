@@ -16,7 +16,7 @@ static func build(p: EditorProperties) -> void:
 	p._note("Completale tutte per abilitare il finale. Collega le luci alla missione dalla scheda Pezzi, campo «Indica».")
 	for i in missions.size():
 		var m: Dictionary = missions[i]
-		var set_value := func(key: String, value: Variant) -> void: model.set_path(["missions", i, key], value)
+		var set_value := func(value: Variant, key: String) -> void: model.set_path(["missions", i, key], value)
 		p._title("Missione %d" % (i + 1))
 		p._text("Nome", m.get("name", ""), set_value.bind("name"))
 		p._text("Suggerimento", m.get("hint", ""), set_value.bind("hint"), 120)
@@ -31,7 +31,7 @@ static func build(p: EditorProperties) -> void:
 	p._group("Finale con multiball")
 	p._check("Attivo", not finale.is_empty(), model.set_finale)
 	if not finale.is_empty():
-		var set_value := func(key: String, value: Variant) -> void: model.set_path(["finale", key], value)
+		var set_value := func(value: Variant, key: String) -> void: model.set_path(["finale", key], value)
 		p._text("Nome", finale.get("name", ""), set_value.bind("name"))
 		p._text("Suggerimento", finale.get("hint", ""), set_value.bind("hint"), 120)
 		p._options("Si avvia con", finale.event, EVENT_NAMES, set_value.bind("event"))

@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="Pinball Studio"
-config/version="2.0.0"
+config/version="2.0.1"
 run/main_scene="res://main.tscn"
 config/project_settings_override="user://motore.cfg"
 config/use_custom_user_dir=true

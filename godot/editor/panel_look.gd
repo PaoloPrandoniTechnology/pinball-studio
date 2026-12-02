@@ -63,7 +63,7 @@ static func build(p: EditorProperties) -> void:
 
 
 static func _motif(p: EditorProperties, m: Dictionary, i: int) -> void:
-	var set_value := func(key: String, value: Variant) -> void: p.model.set_path(["art", "motifs", i, key], value)
+	var set_value := func(value: Variant, key: String) -> void: p.model.set_path(["art", "motifs", i, key], value)
 	var name: String = m.type
 	for spec: Array in MOTIFS:
 		if spec[0] == m.type:
@@ -77,5 +77,5 @@ static func _motif(p: EditorProperties, m: Dictionary, i: int) -> void:
 	if m.type == "web":
 		p._number("Distanza anelli", m.get("gap", 0.35), 0.1, 1.5, 0.02, set_value.bind("gap"), "mm")
 	var color: String = m.get("color", "accent")
-	p._swatch("Colore", TableTheme.of(p.model.table).color(color), func(c: Color) -> void: set_value.call("color", "#" + c.to_html(false)))
+	p._swatch("Colore", TableTheme.of(p.model.table).color(color), func(c: Color) -> void: set_value.call("#" + c.to_html(false), "color"))
 	p._button("Elimina disegno", func() -> void: p.model.remove_motif(i))

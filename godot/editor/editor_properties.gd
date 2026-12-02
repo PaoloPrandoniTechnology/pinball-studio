@@ -57,7 +57,8 @@ func rebuild() -> void:
 func _element(e: Dictionary) -> void:
 	var id: String = e.id
 	_title("%s  %s" % [ElementOps.NAMES[e.type], Schematic.tag(model.table, e)])
-	var set_value := func(key: String, value: Variant) -> void: model.set_value(id, key, value)
+	# `bind(chiave)` passa la chiave dopo il valore che il controllo invia
+	var set_value := func(value: Variant, key: String) -> void: model.set_value(id, key, value)
 	var fields := PartFields.of(e.type)
 	for group: String in PartFields.GROUPS:
 		var mine := fields.filter(func(f: Dictionary) -> bool: return f.group == group)
