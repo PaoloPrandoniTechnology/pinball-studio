@@ -163,6 +163,9 @@ func test_editor_flow_edit_play_return() -> void:
 	var editor: TableEditor = main.editor
 	await tree.process_frame
 	check(editor.model.table.id != "ragno" and not editor.saved, "un incluso va aperto come copia non salvata")
+	# il messaggio in alto, se non ci sta, finisce con «…»: mai tagliato all'inizio
+	check(editor._status.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS and not editor._status.clip_text,
+		"messaggio in alto tagliato ai due lati")
 	editor.model.add("bumper", Vector2(0.0, 1.8))
 	check(editor.saved and FileAccess.file_exists(main.library.path_of(editor.model.table.id)), "non salvato")
 	var id: String = editor.model.table.id
@@ -249,10 +252,11 @@ func test_mouse_places_drags_and_reshapes() -> void:
 	editor.setup(library, library.blank(), stage)
 	await tree.process_frame
 	await tree.process_frame
-	var view := editor.view
+	# la vista con cui si modifica: il disegno 2D
+	var view = editor.overlay.view
 	var model := editor.model
 	editor.overlay.placing = "bumper"
-	var spot := view.screen_of(Vector2(0.0, 0.0))
+	var spot: Vector2 = view.screen_of(Vector2(0.0, 0.0))
 	_mouse(spot, true)
 	_mouse(spot, false)
 	await tree.process_frame
@@ -276,4 +280,62 @@ func test_mouse_places_drags_and_reshapes() -> void:
 	await _drag(view.screen_of(corner), view.screen_of(corner + Vector2(-0.5, 0.0)))
 	check(model.table.outline[0][0] < corner.x - 0.3, "punto non trascinato: %s" % [model.table.outline[0]])
 	check(model.table.outline[5][0] > 3.0, "simmetria non applicata: %s" % [model.table.outline[5]])
+	# lo strumento misura non posa né sposta pezzi
+	editor.choose_tab("pezzi")
+	await tree.process_frame
+	var count: int = model.table.elements.size()
+	editor.overlay.measuring = true
+	await _drag(view.screen_of(Vector2(0.0, 0.0)), view.screen_of(Vector2(0.3, 0.4)))
+	check(absf(editor.overlay.measured() - 0.5) < 0.02 and model.table.elements.size() == count, "misura: %s" % editor.overlay.measured())
 	editor.queue_free()
+
+
+func test_align_distribute() -> void:
+	var model := EditorModel.new()
+	model.open(_library().blank())
+	var ids: Array[String] = []
+	for at: Vector2 in [Vector2(-1.0, -2.0), Vector2(0.1, -1.1), Vector2(1.7, -2.6)]:
+		ids.append(model.add("bumper", at))
+	model.selection.assign(ids)
+	model.distribute_selected("x")
+	var xs: Array = ids.map(func(id: String) -> float: return model.element(id).x)
+	check(absf((xs[1] - xs[0]) - (xs[2] - xs[1])) < 1e-6 and absf(xs[0] + 1.0) < 1e-6 and absf(xs[2] - 1.7) < 1e-6, "distribuiti: %s" % [xs])
+	model.align_selected("left")
+	xs = ids.map(func(id: String) -> float: return model.element(id).x)
+	var zs: Array = ids.map(func(id: String) -> float: return model.element(id).z)
+	check(xs.all(func(x: float) -> bool: return absf(x + 1.0) < 1e-6), "allineati a sinistra: %s" % [xs])
+	check(absf(zs[0] + 2.0) < 1e-6 and absf(zs[1] + 1.1) < 1e-6, "l'allineamento a sinistra non sposta in z: %s" % [zs])
+	model.undo()
+	check(absf(model.element(ids[1]).x - 0.35) < 1e-6, "allineare è un solo passo: %s" % model.element(ids[1]).x)
+
+
+## Dalla libreria un tavolo vuoto, un elevatore con la sua rampa d'uscita, la prova e il ritorno.
+func test_new_table_with_lift() -> void:
+	var main: Node = load("res://main.tscn").instantiate()
+	DirAccess.remove_absolute("user://settings_test.cfg")
+	main.menu.path = "user://settings_test.cfg"
+	main.library = _library()
+	tree.root.add_child(main)
+	await tree.process_frame
+	main.open_editor()
+	var editor: TableEditor = main.editor
+	await tree.process_frame
+	editor.show_library()
+	editor.new_table()
+	await tree.process_frame
+	var id: String = editor.model.table.id
+	var lift := editor.model.add("lift", Vector2(-1.4, -2.6))
+	var report := Validator.check(editor.model.table)
+	check(lift != "" and report.errors.is_empty(), "controlli: %s" % [report.errors])
+	editor.play()
+	await wait(0.4)
+	check(main.game != null and main.game.parts.any(func(p: Part) -> bool: return p is Lift), "nella partita manca l'elevatore")
+	main.back_to_editor()
+	await wait(0.1)
+	var saved := TableData.load_file(main.library.path_of(id))
+	check(editor.active and editor.model.table.id == id and saved.ok and TableInfo.of_type(saved.table, "lift").size() == 1,
+		"tavolo non salvato con l'elevatore")
+	editor.close()
+	await tree.process_frame
+	tree.paused = false
+	DirAccess.remove_absolute("user://settings_test.cfg")

@@ -3,7 +3,11 @@ config_version=5
 [application]
 
 config/name="Pinball Studio"
+config/version="2.0.0"
 run/main_scene="res://main.tscn"
+config/project_settings_override="user://motore.cfg"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="PinballStudio2"
 config/features=PackedStringArray("4.7", "Forward Plus")
 boot_splash/bg_color=Color(0.02, 0.03, 0.08, 1)
 boot_splash/show_image=false
@@ -36,6 +40,7 @@ jolt_physics_3d/limits/max_angular_velocity=260.0
 
 [rendering]
 
+rendering_device/fallback_to_opengl3=true
 anti_aliasing/quality/msaa_3d=2
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3

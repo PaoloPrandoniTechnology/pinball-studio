@@ -1,16 +1,17 @@
 class_name Modes
 extends RefCounted
-## Parametri delle difficoltà. `speed` rallenta l'intera simulazione senza alterare le traiettorie.
+## Modalità di gioco. `classica` è la Simulazione (fisica 1:1, nessun aiuto), `facile` l'Allenamento.
+## `speed` rallenta l'intera simulazione senza alterare le traiettorie; `flipper_scale` allunga i flipper.
 
 const SLOPE_DEG := 6.5
 
 const ALL := {
 	"facile": {
-		"label": "Facile", "speed": 0.78, "gravity_slope": SLOPE_DEG, "flipper_length": 0.82,
+		"label": "Allenamento", "speed": 0.78, "gravity_slope": SLOPE_DEG, "flipper_scale": 0.82 / 0.74,
 		"balls": 5, "save_seconds": 25.0, "outlane_posts": true, "hints": true,
 	},
 	"classica": {
-		"label": "Classica", "speed": 1.0, "gravity_slope": SLOPE_DEG, "flipper_length": 0.74,
+		"label": "Simulazione", "speed": 1.0, "gravity_slope": SLOPE_DEG, "flipper_scale": 1.0,
 		"balls": 3, "save_seconds": 8.0, "outlane_posts": false, "hints": false,
 	},
 }
@@ -18,7 +19,7 @@ const ALL := {
 
 ## valori che un tavolo può cambiare, con i limiti
 const LIMITS := {
-	"balls": [1, 10], "save_seconds": [0, 90], "speed": [0.5, 1.3], "flipper_length": [0.55, 1.1], "gravity_slope": [3.0, 10.0],
+	"balls": [1, 10], "save_seconds": [0, 90], "speed": [0.5, 1.3], "flipper_scale": [0.5, 2.0], "gravity_slope": [3.0, 10.0],
 }
 
 
@@ -34,4 +35,4 @@ static func for_table(table: Dictionary, id: String) -> Dictionary:
 
 
 static func get_mode(id: String) -> Dictionary:
-	return ALL.get(id, ALL["facile"])
+	return ALL.get(id, ALL["classica"])

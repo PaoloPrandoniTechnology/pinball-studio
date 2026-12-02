@@ -117,7 +117,7 @@ func pick(at: Vector2, tolerance := 0.1) -> String:
 		var d := ElementOps.distance(e, at)
 		if d > tolerance:
 			continue
-		var layer := 2 if e.type in ["emblem", "label", "lamp"] else (1 if e.type == "ramp" else 0)
+		var layer := 2 if e.type in ["emblem", "label", "lamp"] else (1 if e.type in ["ramp", "lift"] else 0)
 		var score := layer * 10.0 + d + at.distance_to(ElementOps.anchor(e)) * 0.001
 		if score < best_score:
 			best_score = score
@@ -233,6 +233,47 @@ func scale_selected(factor: float) -> void:
 	commit()
 
 
+## Allinea i punti di riferimento dei pezzi scelti: left, right, top, bottom (top = verso la cima del tavolo),
+## hcenter (stessa x, a metà), vcenter (stessa z, a metà).
+func align_selected(how: String) -> void:
+	var list := selected()
+	if list.size() < 2:
+		return
+	var low := Vector2(INF, INF)
+	var high := -low
+	for e in list:
+		low = low.min(ElementOps.anchor(e))
+		high = high.max(ElementOps.anchor(e))
+	for e in list:
+		var at := ElementOps.anchor(e)
+		var goal := at
+		match how:
+			"left": goal.x = low.x
+			"right": goal.x = high.x
+			"top": goal.y = low.y
+			"bottom": goal.y = high.y
+			"hcenter": goal.x = (low.x + high.x) / 2.0
+			"vcenter": goal.y = (low.y + high.y) / 2.0
+		ElementOps.translate(e, goal - at)
+	commit()
+
+
+## Spazi uguali tra i punti di riferimento lungo `axis` («x» o «z»); il primo e l'ultimo restano dove sono.
+func distribute_selected(axis: String) -> void:
+	var list := selected()
+	if list.size() < 3:
+		return
+	var k := 0 if axis == "x" else 1
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return ElementOps.anchor(a)[k] < ElementOps.anchor(b)[k])
+	var first: float = ElementOps.anchor(list[0])[k]
+	var gap: float = (ElementOps.anchor(list[-1])[k] - first) / (list.size() - 1)
+	for i in range(1, list.size() - 1):
+		var delta := Vector2.ZERO
+		delta[k] = first + gap * i - ElementOps.anchor(list[i])[k]
+		ElementOps.translate(list[i], delta)
+	commit()
+
+
 func set_value(id: String, key: String, value: Variant) -> void:
 	var e := element(id)
 	if not e.is_empty():
@@ -325,10 +366,11 @@ func resize_table(width: float, length: float) -> void:
 
 func add_ramp_point(id: String) -> void:
 	var e := element(id)
-	if e.is_empty() or e.type != "ramp" or e.path.size() >= 30:
+	if e.is_empty() or not e.type in ["ramp", "lift"] or e.path.size() >= 30:
 		return
 	var last: Array = e.path[-1]
-	var before: Array = e.path[-2]
+	# il primo punto della rampa d'uscita segue la cima della vite
+	var before: Array = e.path[-2] if e.path.size() > 1 else [e.x, e.get("top", Lift.TOP), e.z]
 	var step := Vector2(last[0] - before[0], last[2] - before[2]).normalized() * 0.5
 	e.path.append([snappedf(last[0] + step.x, 0.001), last[1], snappedf(last[2] + step.y, 0.001)])
 	commit()
@@ -336,7 +378,7 @@ func add_ramp_point(id: String) -> void:
 
 func remove_ramp_point(id: String, index := -1) -> void:
 	var e := element(id)
-	if e.is_empty() or e.type != "ramp" or e.path.size() <= 2:
+	if e.is_empty() or not e.type in ["ramp", "lift"] or e.path.size() <= (2 if e.type == "ramp" else 1):
 		return
 	e.path.remove_at(index if index >= 0 and index < e.path.size() else e.path.size() - 1)
 	commit()
@@ -344,7 +386,7 @@ func remove_ramp_point(id: String, index := -1) -> void:
 
 func set_ramp_height(id: String, index: int, height: float) -> void:
 	var e := element(id)
-	if e.is_empty() or e.type != "ramp" or index < 0 or index >= e.path.size():
+	if e.is_empty() or not e.type in ["ramp", "lift"] or index < 0 or index >= e.path.size():
 		return
 	e.path[index][1] = snappedf(clampf(height, 0.0, 0.85), 0.001)
 	commit()

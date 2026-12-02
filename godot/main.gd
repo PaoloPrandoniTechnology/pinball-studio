@@ -45,6 +45,9 @@ func _ready() -> void:
 	if _args.has("screenshot"):
 		menu.path = "user://prova_impostazioni.cfg"
 		library = TableLibrary.new("user://prova_schermate")
+	else:
+		# la versione 1 tiene i suoi dati nella cartella predefinita di Godot
+		TableLibrary.copy_from_v1(OS.get_data_dir().path_join("Godot/app_userdata/Pinball Studio"))
 	menu.load_settings()
 	table = library.load_table(menu.settings.table)
 	theme = TableTheme.of(table)
@@ -69,8 +72,13 @@ func _ready() -> void:
 			push_error("Tavolo non valido: %s" % chosen.errors[0])
 	if _args.has("quality"):
 		menu.settings.quality = _args.quality
+	# senza Vulkan (o con Minima scelta) gira il motore OpenGL: il menu lo deve dire
+	if Stage.minimal():
+		menu.settings.quality = "minima"
 	if _args.has("camera"):
 		menu.settings.camera = _args.camera
+	if _args.has("data"):
+		menu.settings.data = true
 	menu.play_pressed.connect(start_game)
 	menu.resume_pressed.connect(resume)
 	menu.home_pressed.connect(home)
@@ -114,6 +122,7 @@ func _apply_settings() -> void:
 	synth.volume = menu.settings.volume
 	stage.set_quality(menu.settings.quality)
 	stage.camera_mode = menu.settings.camera
+	hud.show_data(menu.settings.data)
 	synth.play("click")
 
 
@@ -143,6 +152,7 @@ func _new_table() -> void:
 	hud.queue_free()
 	hud = Hud.new()
 	hud.setup(theme)
+	hud.show_data(menu.settings.data)
 	hud.hide()
 	_layer.add_child(hud)
 	_layer.move_child(hud, 0)
@@ -291,6 +301,10 @@ func _process(delta: float) -> void:
 	if not get_tree().paused:
 		synth.spring(game.charge)
 		hud.update(game)
+		var speed := 0.0
+		for ball in game.balls:
+			speed = maxf(speed, ball.linear_velocity.length())
+		hud.ball_speed(speed)
 	stage.update(real, game.balls)
 
 
@@ -302,16 +316,17 @@ func _on_event(name: String, value: int, at: Vector3) -> void:
 		pitch = randf_range(0.94, 1.06)
 	synth.play(name, pitch)
 	stage.react(name, at)
+	hud.last_event(name)
 	if BANNERS.has(name):
 		var message: String = BANNER_TEXT.get(name, theme.text(name))
 		if message.contains("%d"):
 			message = message % value
-		hud.banner(message, theme.color("primary" if name in ["drain", "tilt"] else "accent"))
+		hud.banner(message, Style.ERROR if name in ["drain", "tilt"] else Style.TEXT)
 	elif name in ["ramp", "bank", "magnet"]:
-		stage.popup(theme.text(name), at, theme.color("accent"))
+		stage.popup(theme.text(name), at)
 	elif name == "combo":
 		var safe := TableInfo.rescue(table)
-		stage.popup("COMBO x%d" % value, Vector3(safe.x, 0.4, safe.y + 1.8), Color(1.0, 0.45, 0.8))
+		stage.popup("Combo x%d" % value, Vector3(safe.x, 0.4, safe.y + 1.8))
 	if name == "game_over":
 		game.set_input(false, false, false)
 		menu.show_game_over(value)
@@ -377,7 +392,7 @@ func _save(file: String) -> void:
 	get_viewport().get_texture().get_image().save_png(file)
 
 
-## Schermate dell'editor, in una libreria di prova: --editor=pezzi,rampa,forma,vista,libreria,nuovo
+## Schermate dell'editor, in una libreria di prova: --editor=pezzi,rampa,forma,controlli,gioco,aspetto,vista,libreria,nuovo,esempio
 func _capture_editor(folder: String) -> void:
 	open_editor()
 	# i primi fotogrammi possono essere vuoti mentre si compilano gli shader
@@ -392,6 +407,8 @@ func _capture_editor(folder: String) -> void:
 				editor.overlay.vertex = 3
 			"aspetto", "gioco":
 				editor.choose_tab(step)
+			"controlli":
+				editor.choose_step(EditorSteps.STEPS.size())
 			"vista":
 				editor.choose_tab("pezzi")
 				editor.toggle_view()

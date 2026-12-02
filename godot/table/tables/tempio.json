@@ -1,5 +1,5 @@
 {
- "version": 3,
+ "version": 4,
  "id": "tempio",
  "name": "Il Tempio Perduto",
  "outline": [
@@ -537,7 +537,7 @@
    "z": 1.75,
    "angle": -26,
    "radius": 0.08,
-   "arrow": true,
+   "style": "arrow",
    "mission": "ponte",
    "color": "secondary"
   },
@@ -548,7 +548,7 @@
    "z": 1.41,
    "angle": -26,
    "radius": 0.08,
-   "arrow": true,
+   "style": "arrow",
    "mission": "ponte",
    "color": "secondary"
   },
@@ -559,7 +559,7 @@
    "z": 1.07,
    "angle": -26,
    "radius": 0.08,
-   "arrow": true,
+   "style": "arrow",
    "mission": "ponte",
    "color": "secondary"
   },
@@ -589,7 +589,7 @@
    "z": -0.05,
    "angle": 0,
    "radius": 0.12,
-   "arrow": true,
+   "style": "arrow",
    "mission": "finale",
    "color": "secondary"
   },
@@ -609,7 +609,7 @@
    "z": -0.05,
    "angle": -18,
    "radius": 0.1,
-   "arrow": true,
+   "style": "arrow",
    "mission": "idoli",
    "color": "accent"
   },
@@ -620,7 +620,7 @@
    "z": -0.05,
    "angle": 18,
    "radius": 0.1,
-   "arrow": true,
+   "style": "arrow",
    "mission": "idoli",
    "color": "accent"
   },
@@ -640,7 +640,6 @@
    "x": -0.875,
    "z": 2.59,
    "radius": 0.075,
-   "arrow": false,
    "color": "primary",
    "mission": ""
   },
@@ -650,7 +649,6 @@
    "x": -0.575,
    "z": 2.47,
    "radius": 0.075,
-   "arrow": false,
    "color": "secondary",
    "mission": ""
   },
@@ -660,7 +658,6 @@
    "x": -0.275,
    "z": 2.35,
    "radius": 0.075,
-   "arrow": false,
    "color": "primary",
    "mission": ""
   },
@@ -670,7 +667,6 @@
    "x": 0.025,
    "z": 2.47,
    "radius": 0.075,
-   "arrow": false,
    "color": "secondary",
    "mission": ""
   },
@@ -680,7 +676,6 @@
    "x": 0.325,
    "z": 2.59,
    "radius": 0.075,
-   "arrow": false,
    "color": "primary",
    "mission": ""
   },

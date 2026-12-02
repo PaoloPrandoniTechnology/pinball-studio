@@ -1,6 +1,7 @@
 class_name EditorOverlay
 extends Control
-## Mouse sul tavolo: selezione, trascinamento, maniglie e forma. Disegna le guide sopra la vista 3D.
+## Mouse sul tavolo: selezione, trascinamento, maniglie, forma e misura. Disegna le guide sopra la vista (disegno 2D
+## o anteprima 3D).
 
 ## la selezione o il punto scelto sono cambiati
 signal picked
@@ -10,19 +11,31 @@ const GRID := 0.1
 const REACH := 13.0  # pixel
 
 var model: EditorModel
-var view: EditorView
+## `PlanView` (disegno 2D) o `EditorView` (anteprima 3D): stessa interfaccia
+var view
 var tab := "pezzi"  # "forma", "aspetto", "gioco"
 var snap := true
 var symmetry := true
 var placing := ""
+## strumento misura: il trascinamento misura invece di selezionare
+var measuring := false
 var vertex := -1
 var ramp_point := -1
 var _drag := {}
 var _mouse := Vector2.ZERO
+var _measure: Array[Vector2] = []
 
 
+## La griglia è quella che si vede nel disegno: 1, 5, 10… mm secondo lo zoom.
 func _snapped(p: Vector2) -> Vector2:
-	return p.snappedf(GRID) if snap else p
+	if not snap:
+		return p
+	return p.snappedf(view.grid_step() if view.has_method("grid_step") else GRID)
+
+
+## Lunghezza dell'ultima misura, in unità del tavolo.
+func measured() -> float:
+	return _measure[0].distance_to(_measure[1]) if _measure.size() == 2 else 0.0
 
 
 func _midpoint(i: int) -> Vector2:
@@ -41,7 +54,7 @@ func _handles() -> Array:
 	var e := list[0]
 	var points := ElementOps.points(e)
 	for i in points.size():
-		var height: float = e.path[i][1] if e.type == "ramp" else 0.0
+		var height := ElementOps.height(e, i)
 		out.append({"kind": "point", "index": i, "at": view.screen_of(points[i], height)})
 	# rotazione e dimensione stanno fuori dall'ingombro, mai sopra i punti
 	var box := Rect2(view.screen_of(ElementOps.anchor(e)), Vector2.ZERO)
@@ -87,7 +100,11 @@ func _button(event: InputEventMouseButton) -> void:
 
 func _press(at: Vector2, shift: bool) -> void:
 	grab_focus()
-	var ground := view.ground_at(at)
+	var ground: Vector2 = view.ground_at(at)
+	if measuring:
+		_measure.assign([_snapped(ground), _snapped(ground)])
+		_drag = {"kind": "measure"}
+		return
 	if tab == "forma":
 		_press_shape(at, ground)
 		return
@@ -96,7 +113,7 @@ func _press(at: Vector2, shift: bool) -> void:
 			if view.screen_of(Vector2(_motifs()[i].x, _motifs()[i].z)).distance_to(at) <= REACH:
 				_drag = {"kind": "motif", "index": i}
 				return
-		return
+		# poi come nei pezzi: qui si posano e si spostano scritte ed emblemi
 	if tab == "gioco":
 		return
 	if placing != "":
@@ -112,8 +129,9 @@ func _press(at: Vector2, shift: bool) -> void:
 			var centre := model.centre_of_selection()
 			model.begin_drag()
 			_drag = {"kind": handle.kind, "index": handle.get("index", -1), "start": ground, "screen": at, "centre": centre}
-			if handle.kind == "point" and model.selected()[0].type == "ramp":
-				ramp_point = handle.index
+			if handle.kind == "point" and model.selected()[0].type in ["ramp", "lift"]:
+				# indice nel percorso: per l'elevatore il punto 0 è la vite
+				ramp_point = handle.index - (1 if model.selected()[0].type == "lift" else 0)
 				picked.emit()
 			return
 	var hit := model.pick(ground, 0.12)
@@ -156,8 +174,10 @@ func _press_shape(at: Vector2, ground: Vector2) -> void:
 func _motion(event: InputEventMouseMotion) -> void:
 	if _drag.is_empty():
 		return
-	var ground := view.ground_at(event.position)
+	var ground: Vector2 = view.ground_at(event.position)
 	match _drag.kind:
+		"measure":
+			_measure[1] = _snapped(ground)
 		"pan":
 			view.pan(_drag.last, event.position)
 			_drag.last = event.position
@@ -183,12 +203,12 @@ func _motion(event: InputEventMouseMotion) -> void:
 				ElementOps.set_point(list[0], _drag.index, _snapped(ground))
 				view.refresh(model.table, model.selection)
 		"rotate":
-			var pivot := view.screen_of(_drag.centre)
+			var pivot: Vector2 = view.screen_of(_drag.centre)
 			var turned: float = rad_to_deg(angle_difference((_drag.screen - pivot).angle(), (event.position - pivot).angle()))
 			model.drag_rotate(_drag.centre, -snappedf(turned, 15.0 if snap else 1.0))
 			view.refresh(model.table, model.selection)
 		"size":
-			var pivot := view.screen_of(_drag.centre)
+			var pivot: Vector2 = view.screen_of(_drag.centre)
 			var factor: float = event.position.distance_to(pivot) / maxf(10.0, _drag.screen.distance_to(pivot))
 			model.drag_scale(clampf(factor, 0.1, 8.0))
 			view.refresh(model.table, model.selection)
@@ -196,6 +216,9 @@ func _motion(event: InputEventMouseMotion) -> void:
 
 func _release() -> void:
 	if _drag.is_empty() or _drag.kind in ["pan", "orbit"]:
+		return
+	if _drag.kind == "measure":
+		_drag = {}
 		return
 	if _drag.kind == "box":
 		var box := Rect2(_drag.screen, Vector2.ZERO).expand(_mouse)
@@ -215,6 +238,8 @@ func _motifs() -> Array:
 func cancel() -> void:
 	_drag = {}
 	placing = ""
+	measuring = false
+	_measure.clear()
 
 
 func _process(_delta: float) -> void:
@@ -233,31 +258,30 @@ func _line(points: Array, color: Color, width := 2.0, closed := false) -> void:
 	draw_polyline(screen, color, width, true)
 
 
+## Maniglia: disco chiaro bordato d'inchiostro, con una sigla.
 func _dot(at: Vector2, color: Color, text := "", radius := 8.0) -> void:
-	draw_circle(at, radius + 2.0, Color(0, 0, 0, 0.7))
+	draw_circle(at, radius + 1.5, Style.INK)
 	draw_circle(at, radius, color)
 	if text != "":
 		var font := get_theme_default_font()
 		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		draw_string(font, at + Vector2(-width / 2.0, 4.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.BLACK)
+		draw_string(font, at + Vector2(-width / 2.0, 4.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Style.INK)
+
+
+## Scritta leggibile sia sul foglio chiaro sia sull'anteprima 3D.
+func _label(at: Vector2, text: String, color := Color.WHITE) -> void:
+	var font := get_theme_default_font()
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Style.INK)
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, color)
 
 
 func _draw() -> void:
 	if model == null or view == null:
 		return
 	var rect := TableInfo.rect(model.table)
-	if snap and view.top:
-		var x := snappedf(rect.position.x, 0.5)
-		while x <= rect.end.x:
-			_line([Vector2(x, rect.position.y), Vector2(x, rect.end.y)], Color(1, 1, 1, 0.09), 1.0)
-			x += 0.5
-		var z := snappedf(rect.position.y, 0.5)
-		while z <= rect.end.y:
-			_line([Vector2(rect.position.x, z), Vector2(rect.end.x, z)], Color(1, 1, 1, 0.09), 1.0)
-			z += 0.5
 	# linea oltre la quale la pallina è persa
 	var drain := TableInfo.drain_z(model.table)
-	_line([Vector2(rect.position.x, drain), Vector2(TableInfo.lane_x(model.table), drain)], Color(1.0, 0.35, 0.35, 0.55), 1.5)
+	_line([Vector2(rect.position.x, drain), Vector2(TableInfo.lane_x(model.table), drain)], Color(Style.ERROR, 0.6), 1.5)
 	match tab:
 		"forma":
 			_draw_shape()
@@ -266,68 +290,89 @@ func _draw() -> void:
 		"aspetto":
 			for i in _motifs().size():
 				var m: Dictionary = _motifs()[i]
-				var centre := view.screen_of(Vector2(m.x, m.z))
-				var edge := view.screen_of(Vector2(m.x + m.radius, m.z))
+				var centre: Vector2 = view.screen_of(Vector2(m.x, m.z))
+				var edge: Vector2 = view.screen_of(Vector2(m.x + m.radius, m.z))
 				var color := TableTheme.of(model.table).color(m.get("color", "accent"))
 				draw_arc(centre, centre.distance_to(edge), 0.0, TAU, 64, Color(color, 0.7), 1.5, true)
 				_dot(centre, color, str(i + 1), 10.0)
+			_draw_parts()
 	if _drag.get("kind") == "box":
 		var box := Rect2(_drag.screen, Vector2.ZERO).expand(_mouse)
-		draw_rect(box, Color(0.4, 0.7, 1.0, 0.15))
-		draw_rect(box, Color(0.4, 0.7, 1.0, 0.9), false, 1.5)
+		draw_rect(box, Color(Style.ACCENT, 0.12))
+		draw_rect(box, Style.ACCENT, false, 1.0)
+	_draw_measure()
+
+
+## Misura: segmento con le tacche, lunghezza e scarti lungo x e z in mm.
+func _draw_measure() -> void:
+	if measuring and _measure.is_empty():
+		_label(_mouse + Vector2(16, -8), "Misura: trascina tra due punti")
+	if _measure.size() != 2:
+		return
+	var a: Vector2 = view.screen_of(_measure[0])
+	var b: Vector2 = view.screen_of(_measure[1])
+	draw_line(a, b, Style.WARN, 2.0, true)
+	var across := (b - a).orthogonal().normalized() * 6.0 if a.distance_to(b) > 0.5 else Vector2(0, 6)
+	for end: Vector2 in [a, b]:
+		draw_line(end - across, end + across, Style.WARN, 2.0)
+	var delta := _measure[1] - _measure[0]
+	_label((a + b) / 2.0 + Vector2(10, -10), "%s   (x %s · z %s)" % [Units.text(measured(), "mm"), Units.text(delta.x, "mm"),
+		Units.text(delta.y, "mm")], Style.WARN)
 
 
 func _draw_shape() -> void:
-	_line(Array(TableInfo.polygon(model.table)), Color(0.35, 0.9, 1.0), 3.0, true)
+	_line(Array(TableInfo.polygon(model.table)), Style.ACCENT, 2.5, true)
 	var control := []
 	for p: Array in model.table.outline:
 		control.append(Vector2(p[0], p[1]))
-	_line(control, Color(1, 1, 1, 0.35), 1.0, true)
+	_line(control, Color(Style.MUTED, 0.7), 1.0, true)
 	for i in control.size():
-		_dot(view.screen_of(_midpoint(i)), Color(0.55, 0.65, 0.75, 0.8), "+", 6.0)
+		_dot(view.screen_of(_midpoint(i)), Style.MUTED, "+", 6.0)
 	for i in control.size():
 		var curved: bool = model.table.outline[i].size() > 2 and model.table.outline[i][2]
-		var color := Color(1.0, 0.8, 0.2) if i == vertex else (Color(0.5, 1.0, 0.65) if curved else Color.WHITE)
+		var color := Style.WARN if i == vertex else (Style.ACCENT.lightened(0.4) if curved else Color.WHITE)
 		_dot(view.screen_of(control[i]), color, "◠" if curved else "")
 
 
 func _draw_parts() -> void:
-	var hover := model.pick(view.ground_at(_mouse), 0.12) if _drag.is_empty() and placing == "" else ""
+	var hover := model.pick(view.ground_at(_mouse), 0.12) if _drag.is_empty() and placing == "" and not measuring else ""
 	for e: Dictionary in model.table.elements:
 		var chosen := model.selection.has(e.id)
 		if not chosen and e.id != hover:
 			continue
-		var color := Color(1.0, 0.85, 0.25) if chosen else Color(1, 1, 1, 0.55)
+		var color := Style.ACCENT if chosen else Color(Style.ACCENT, 0.5)
 		var points := ElementOps.points(e)
 		if points.is_empty():
-			var at := view.screen_of(ElementOps.anchor(e))
+			var at: Vector2 = view.screen_of(ElementOps.anchor(e))
 			var radius := at.distance_to(view.screen_of(ElementOps.anchor(e) + Vector2(0.32, 0)))
-			draw_arc(at, radius, 0.0, TAU, 40, color, 2.0, true)
-		elif e.type == "ramp":
+			draw_arc(at, radius, 0.0, TAU, 40, color, 1.5, true)
+		elif e.type in ["ramp", "lift"]:
 			var screen := PackedVector2Array()
 			for i in points.size():
-				screen.append(view.screen_of(points[i], e.path[i][1]))
-			draw_polyline(screen, color, 2.0, true)
+				screen.append(view.screen_of(points[i], ElementOps.height(e, i)))
+			draw_polyline(screen, color, 1.5, true)
 		else:
-			_line(Array(points), color, 2.5, e.type == "sling")
+			_line(Array(points), color, 2.0, e.type == "sling")
 	for handle: Dictionary in _handles():
 		match handle.kind:
 			"rotate":
-				_dot(handle.at, Color(0.5, 1.0, 0.65), "↻", 9.0)
+				_dot(handle.at, Color.WHITE, "↻", 9.0)
 			"size":
-				_dot(handle.at, Color(1.0, 0.8, 0.2), "⤢", 9.0)
+				_dot(handle.at, Color.WHITE, "⤢", 9.0)
 			_:
 				var e := model.selected()[0]
 				var label := ""
+				var path_index: int = handle.index - (1 if e.type == "lift" else 0)
 				if e.type == "ramp":
 					label = "IN" if handle.index == 0 else ("FINE" if handle.index == e.path.size() - 1 else str(handle.index + 1))
-				var color := Color(1.0, 0.6, 0.2) if e.type == "ramp" and handle.index == ramp_point else Color.WHITE
-				_dot(handle.at, color, label, 11.0 if e.type == "ramp" else 7.0)
-	var font := get_theme_default_font()
+				elif e.type == "lift":
+					label = "VITE" if handle.index == 0 else ("FINE" if path_index == e.path.size() - 1 else str(path_index + 1))
+				var on_path: bool = e.type in ["ramp", "lift"]
+				var color := Style.WARN if on_path and path_index == ramp_point else Color.WHITE
+				_dot(handle.at, color, label, 11.0 if on_path else 7.0)
 	if hover != "" and not model.selection.has(hover):
-		draw_string_outline(font, _mouse + Vector2(16, -8), ElementOps.NAMES[model.element(hover).type], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color.BLACK)
-		draw_string(font, _mouse + Vector2(16, -8), ElementOps.NAMES[model.element(hover).type], HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
+		var e := model.element(hover)
+		_label(_mouse + Vector2(16, -8), "%s  %s" % [Schematic.tag(model.table, e), ElementOps.NAMES[e.type]])
 	if placing != "":
-		draw_arc(_mouse, 14.0, 0.0, TAU, 32, Color(0.5, 1.0, 0.65), 2.0, true)
-		draw_string_outline(font, _mouse + Vector2(18, 4), "Posa: " + ElementOps.NAMES[placing], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color.BLACK)
-		draw_string(font, _mouse + Vector2(18, 4), "Posa: " + ElementOps.NAMES[placing], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.5, 1.0, 0.65))
+		draw_arc(_mouse, 14.0, 0.0, TAU, 32, Style.ACCENT, 2.0, true)
+		_label(_mouse + Vector2(18, 4), "Posa: " + ElementOps.NAMES[placing], Style.ACCENT.lightened(0.3))

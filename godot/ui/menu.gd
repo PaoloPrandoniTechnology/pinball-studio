@@ -1,6 +1,6 @@
 class_name Menu
 extends Control
-## Menu principale, pausa e fine partita; impostazioni salvate in user://.
+## Menu principale, pausa e fine partita, nello stile sobrio dell'editor; impostazioni salvate in user://.
 
 signal play_pressed
 signal resume_pressed
@@ -11,10 +11,13 @@ signal table_pressed
 signal table_chosen(id: String)
 
 const SETTINGS_PATH := "user://settings.cfg"
-const QUALITIES := ["alta", "media", "bassa"]
+const QUALITIES := ["alta", "media", "bassa", "minima"]
+## override letto all'avvio (project_settings_override): Minima usa il motore OpenGL
+const ENGINE_FILE := "user://motore.cfg"
 const CAMERAS := ["giocatore", "segui"]
 
-var settings := {"mode": "facile", "quality": "alta", "volume": 0.7, "camera": "giocatore", "bests": {}, "table": "ragno"}
+var settings := {"mode": "classica", "quality": "alta", "volume": 0.7, "camera": "giocatore", "bests": {}, "table": "ragno",
+	"data": false}
 var path := SETTINGS_PATH
 var table_name := ""
 ## vero mentre si prova un tavolo dall'editor
@@ -25,6 +28,7 @@ var _message: Label
 var _box: VBoxContainer
 var _panel: PanelContainer
 var _first: Button
+var _restart: Button = null
 
 
 func load_settings() -> void:
@@ -36,7 +40,7 @@ func load_settings() -> void:
 		if typeof(value) == typeof(settings[key]):
 			settings[key] = value
 	if not Modes.ALL.has(settings.mode):
-		settings.mode = "facile"
+		settings.mode = "classica"
 	if not QUALITIES.has(settings.quality):
 		settings.quality = "alta"
 	if not CAMERAS.has(settings.camera):
@@ -52,21 +56,21 @@ func save_settings() -> void:
 		push_warning("Impostazioni non salvate.")
 
 
-## Cambia colori e titolo quando si cambia tavolo.
+## Il titolo viene dal tavolo scelto.
 func retheme(p_theme: TableTheme) -> void:
 	theme_data = p_theme
-	_panel.add_theme_stylebox_override("panel", Hud.panel_style(theme_data.color("primary")))
 
 
 func setup(p_theme: TableTheme) -> void:
 	theme_data = p_theme
+	theme = Style.theme()
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(center)
 	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", Hud.panel_style(theme_data.color("primary")))
-	_panel.custom_minimum_size.x = 480
+	_panel.add_theme_stylebox_override("panel", Hud.panel_style())
+	_panel.custom_minimum_size.x = 440
 	center.add_child(_panel)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 10)
@@ -78,11 +82,12 @@ func _clear(title: String, message := "") -> void:
 		_box.remove_child(child)
 		child.queue_free()
 	_first = null
-	_title = Hud.text(50, theme_data.color("accent"))
+	_restart = null
+	_title = Hud.text(30)
 	_title.text = title
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(_title)
-	_message = Hud.text(18)
+	_message = Hud.text(15, Style.MUTED)
 	_message.text = message
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -94,21 +99,12 @@ func _clear(title: String, message := "") -> void:
 func _button(label: String, action: Callable, strong := false) -> Button:
 	var b := Button.new()
 	b.text = label
-	b.add_theme_font_override("font", Scenery.font())
-	b.add_theme_font_size_override("font_size", 30 if strong else 21)
-	var normal := Hud.panel_style(theme_data.color("primary" if strong else "secondary"))
-	normal.set_content_margin_all(8)
-	normal.bg_color = theme_data.color("primary").darkened(0.35) if strong else Color(0.05, 0.08, 0.2)
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.border_color = theme_data.color("accent")
-	hover.bg_color = normal.bg_color.lightened(0.12)
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("pressed", hover)
-	b.add_theme_stylebox_override("hover", hover)
-	var focus := hover.duplicate() as StyleBoxFlat
-	focus.draw_center = false
-	focus.set_border_width_all(4)
-	b.add_theme_stylebox_override("focus", focus)
+	b.add_theme_font_size_override("font_size", 19 if strong else 16)
+	b.custom_minimum_size.y = 40 if strong else 34
+	# l'azione principale ha l'unico colore d'accento
+	if strong:
+		b.add_theme_stylebox_override("normal", Style.box(Style.ACCENT.darkened(0.25), Style.ACCENT, 8.0))
+		b.add_theme_stylebox_override("hover", Style.box(Style.ACCENT.darkened(0.1), Style.ACCENT, 8.0))
 	b.pressed.connect(action)
 	_box.add_child(b)
 	if _first == null:
@@ -124,21 +120,50 @@ func _grab_focus(b: Variant) -> void:
 
 
 ## Pulsante che scorre tra le opzioni a ogni pressione.
-func _cycle(key: String, caption: String, options: Array, names: Array) -> void:
+func _cycle(key: String, caption: String, options: Array, names: Array, after := Callable()) -> void:
 	var b := _button("", func() -> void: pass)
 	var refresh := func() -> void: b.text = "%s:  %s" % [caption, names[maxi(0, options.find(settings[key]))]]
 	b.pressed.connect(func() -> void:
 		settings[key] = options[(options.find(settings[key]) + 1) % options.size()]
 		refresh.call()
 		save_settings()
+		if after.is_valid():
+			after.call()
 		settings_changed.emit())
 	refresh.call()
 
 
+## Minima cambia motore grafico: serve riavviare.
+func _engine_notice() -> void:
+	var minimal: bool = settings.quality == "minima"
+	set_engine(minimal)
+	var pending := minimal != Stage.minimal()
+	_message.text = "Il motore grafico cambia al prossimo avvio." if pending else ""
+	_message.visible = pending
+	if pending and _restart == null:
+		_restart = _button("Riavvia ora", func() -> void:
+			OS.set_restart_on_exit(true, OS.get_cmdline_args())
+			get_tree().quit())
+	elif not pending and _restart != null:
+		_restart.queue_free()
+		_restart = null
+
+
+## Scrive o toglie l'override del motore grafico: vale dal prossimo avvio.
+static func set_engine(minimal: bool) -> void:
+	if not minimal:
+		DirAccess.remove_absolute(ENGINE_FILE)
+		return
+	var file := FileAccess.open(ENGINE_FILE, FileAccess.WRITE)
+	if file != null:
+		file.store_string("[rendering]\n\nrenderer/rendering_method=\"gl_compatibility\"\n")
+
+
 func _options() -> void:
-	_cycle("quality", "Grafica", QUALITIES, ["Alta", "Media", "Bassa"])
+	_cycle("quality", "Grafica", QUALITIES, ["Alta", "Media", "Bassa", "Minima (PC senza Vulkan)"], _engine_notice)
 	_cycle("camera", "Visuale", CAMERAS, ["Dal giocatore", "Segue la pallina"])
 	_cycle("volume", "Volume", [0.0, 0.35, 0.7, 1.0], ["Muto", "Basso", "Medio", "Alto"])
+	_cycle("data", "Dati in partita", [false, true], ["No", "Velocità e ultimo evento"])
 
 
 func best_of(id: String) -> int:
@@ -149,10 +174,10 @@ func best_of(id: String) -> int:
 func show_main(problem := "") -> void:
 	var best := best_of(settings.table)
 	_clear(theme_data.title(), problem if problem != "" else ("Record: %s" % Hud.thousands(best) if best > 0 else theme_data.subtitle()))
-	_button("▶  GIOCA", func() -> void: play_pressed.emit(), true)
+	_button("▶  Gioca", func() -> void: play_pressed.emit(), true)
 	_button("Tavolo:  %s" % table_name.left(28), func() -> void: table_pressed.emit())
 	_button("✎  Crea o modifica flipper", func() -> void: edit_pressed.emit())
-	_cycle("mode", "Difficoltà", ["facile", "classica"], ["Facile (consigliata)", "Classica"])
+	_cycle("mode", "Modalità", ["classica", "facile"], ["Simulazione", "Allenamento"])
 	_options()
 	_button("Come si gioca", show_help)
 	_button("Esci", func() -> void: get_tree().quit())
@@ -160,7 +185,7 @@ func show_main(problem := "") -> void:
 
 ## Tutti i tavoli, su due colonne.
 func show_tables(entries: Array) -> void:
-	_clear("SCEGLI IL FLIPPER")
+	_clear("Scegli il flipper")
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 10)
@@ -176,7 +201,7 @@ func show_tables(entries: Array) -> void:
 		var best := best_of(entry.id)
 		var label := "%s\n%s" % [str(entry.name).left(34), "Record %s" % Hud.thousands(best) if best > 0 else ("Incluso" if entry.builtin else "Creato da te")]
 		var b := _button(label, func() -> void: table_chosen.emit(entry.id), entry.id == settings.table)
-		b.add_theme_font_size_override("font_size", 18)
+		b.add_theme_font_size_override("font_size", 15)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.reparent(grid)
 		if entry.id == settings.table:
@@ -185,7 +210,7 @@ func show_tables(entries: Array) -> void:
 
 
 func show_help() -> void:
-	_clear("COME SI GIOCA", "\n".join([
+	_clear("Come si gioca", "\n".join([
 		"Flipper sinistro:  ←  o  Z     (tasto sinistro del mouse, LB)",
 		"Flipper destro:  →  o  -     (tasto destro del mouse, RB)",
 		"Lancio: tieni premuto Spazio o ↓ e rilascia (tasto centrale, A)",
@@ -201,8 +226,8 @@ func show_help() -> void:
 
 
 func show_pause() -> void:
-	_clear("PAUSA")
-	_button("▶  RIPRENDI", func() -> void: resume_pressed.emit(), true)
+	_clear("Pausa")
+	_button("▶  Riprendi", func() -> void: resume_pressed.emit(), true)
 	_options()
 	_button("Ricomincia", func() -> void: play_pressed.emit())
 	_button("Torna all'editor" if testing else "Menu principale", func() -> void: home_pressed.emit())
@@ -213,6 +238,6 @@ func show_game_over(score: int) -> void:
 	if record:
 		settings.bests[settings.table] = score
 		save_settings()
-	_clear("FINE PARTITA", "%s punti%s" % [Hud.thousands(score), "\nNUOVO RECORD!" if record else ""])
-	_button("▶  RIGIOCA", func() -> void: play_pressed.emit(), true)
+	_clear("Fine partita", "%s punti%s" % [Hud.thousands(score), "\nNuovo record" if record else ""])
+	_button("▶  Rigioca", func() -> void: play_pressed.emit(), true)
 	_button("Torna all'editor" if testing else "Menu principale", func() -> void: home_pressed.emit())

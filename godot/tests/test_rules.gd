@@ -95,7 +95,7 @@ func test_old_version_and_no_missions() -> void:
 		table.erase(key)
 	table.version = 2
 	var result := TableData.check(table)
-	check(result.ok and result.table.version == 3, "conversione: %s" % [result.errors])
+	check(result.ok and result.table.version == TableData.VERSION, "conversione: %s" % [result.errors])
 	var missions := Missions.new()
 	missions.setup(result.table, "facile")
 	missions.report("ramp")

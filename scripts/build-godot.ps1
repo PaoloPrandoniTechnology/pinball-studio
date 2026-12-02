@@ -1,4 +1,4 @@
-# Test ed esportazione di release\PinballStudio3D.exe (un solo file). Richiede Godot in tools\godot.
+# Test ed esportazione di release\PinballStudio2.exe (un solo file). Richiede Godot in tools\godot.
 param([switch]$SkipTests)
 $ErrorActionPreference = 'Continue'
 Set-Location (Split-Path $PSScriptRoot)
@@ -13,7 +13,7 @@ if (-not $SkipTests) {
 }
 
 New-Item -ItemType Directory -Force release | Out-Null
-Remove-Item release\PinballStudio3D.exe -ErrorAction SilentlyContinue
-& $godot.FullName --headless --path godot --export-release Windows ..\release\PinballStudio3D.exe
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path release\PinballStudio3D.exe)) { Write-Error 'Esportazione fallita.'; exit 1 }
-Get-Item release\PinballStudio3D.exe | Select-Object FullName, @{ n = 'MB'; e = { [math]::Round($_.Length / 1MB, 1) } }
+Remove-Item release\PinballStudio2.exe -ErrorAction SilentlyContinue
+& $godot.FullName --headless --path godot --export-release Windows ..\release\PinballStudio2.exe
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path release\PinballStudio2.exe)) { Write-Error 'Esportazione fallita.'; exit 1 }
+Get-Item release\PinballStudio2.exe | Select-Object FullName, @{ n = 'MB'; e = { [math]::Round($_.Length / 1MB, 1) } }

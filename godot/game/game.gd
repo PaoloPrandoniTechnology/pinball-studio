@@ -4,8 +4,9 @@ extends Node3D
 
 signal event(name: String, value: int, at: Vector3)
 
+## velocità del lancio a carica nulla e piena (unità/s), se il lanciatore non le indica
 const LAUNCH_MIN := 13.2
-const LAUNCH_RANGE := 4.5
+const LAUNCH_MAX := 17.7
 const CHARGE_TIME := 1.1
 const STUCK_SECONDS := 3.5
 
@@ -32,6 +33,9 @@ var _lane_x := 0.0
 var _exit_z := 0.0
 var _limit := Rect2()
 var _timers: Array = []  # [secondi, Callable]
+var _launch_speed := Vector2(LAUNCH_MIN, LAUNCH_MAX)
+var _flashing := {}  # evento → luci che lampeggiano forte
+var _lamps_dirty := true  # le luci si ricalcolano solo dopo un evento
 
 
 func start(p_table: Dictionary, mode_id: String) -> void:
@@ -41,6 +45,9 @@ func start(p_table: Dictionary, mode_id: String) -> void:
 	_lane_x = TableInfo.lane_x(table)
 	_exit_z = TableInfo.lane_exit_z(table)
 	_limit = TableInfo.rect(table).grow(1.5)
+	for e: Dictionary in table.elements:
+		if e.type == "plunger":
+			_launch_speed = Vector2(PartFields.value(e, "launch_min"), PartFields.value(e, "launch_max"))
 	mode = Modes.for_table(table, mode_id)
 	Engine.time_scale = mode.speed
 	rules.setup(mode)
@@ -54,8 +61,11 @@ func start(p_table: Dictionary, mode_id: String) -> void:
 	parts = built.parts
 	flippers = built.flippers
 	_spawn = built.plunger
+	_flashing = {}
 	for part in parts:
 		part.struck.connect(_on_struck)
+		if part is Lamp and str(part.data.get("flash", "")) != "":
+			_flashing.get_or_add(part.data.flash, []).append(part)
 	_add_ball(_spawn)
 	_update_lamps()
 
@@ -117,6 +127,9 @@ func _remove_ball(ball: Ball) -> void:
 
 
 func _emit(name: String, value := 0, at := Vector3(0, 0.3, 1.0)) -> void:
+	_lamps_dirty = true
+	for lamp: Lamp in _flashing.get(name, []):
+		lamp.burst()
 	event.emit(name, value, at)
 
 
@@ -135,7 +148,9 @@ func _physics_process(delta: float) -> void:
 		_watch_ball(ball, delta)
 		if rules.over:
 			return
-	_update_lamps()
+	if _lamps_dirty:
+		_lamps_dirty = false
+		_update_lamps()
 
 
 func _controls(delta: float) -> void:
@@ -164,7 +179,7 @@ func _controls(delta: float) -> void:
 
 func _launch(ball: Ball, power: float) -> void:
 	ball.auto_launch = -1.0
-	ball.roll(Vector3(0.0, 0.0, -(LAUNCH_MIN + LAUNCH_RANGE * power) * randf_range(0.99, 1.01)))
+	ball.roll(Vector3(0.0, 0.0, -lerpf(_launch_speed.x, _launch_speed.y, power) * randf_range(0.99, 1.01)))
 	_emit("launch", int(power * 100.0), ball.position)
 
 
@@ -279,6 +294,14 @@ func _on_struck(part: Part, kind: String, _ball: Ball) -> void:
 		"magnet":
 			rules.add(points.call(750))
 			missions.report("magnet")
+		"kickback":
+			rules.add(points.call(100))
+			missions.report("kickback")
+		"lift":
+			# il nodo dell'elevatore sta nell'origine: la scritta va sulla cima
+			at = Vector3(part.data.x, (part as Lift).top + 0.4, part.data.z)
+			rules.hit(points.call(1000))
+			missions.report("lift")
 		"ramp":
 			var path := (part as Ramp).curve
 			at = path.sample_baked(path.get_baked_length() * 0.45) + Vector3(0, 0.4, 0)
@@ -294,7 +317,7 @@ func _check_bank(hit: Target) -> void:
 	rules.add(2500)
 	_emit("bank", 0, hit.global_position)
 	missions.report("bank")
-	_later(2.0, _raise.bind(bank))
+	_later(bank.reduce(func(most: float, t: Target) -> float: return maxf(most, t.reset_after), 0.0), _raise.bind(bank))
 
 
 ## Rialza il banco quando nessuna pallina è sopra i bersagli.
@@ -341,7 +364,7 @@ func _update_lamps() -> void:
 		if rules.multiball:
 			lamp.state = Lamp.State.BLINK
 		elif lamp.mission == "":
-			lamp.state = Lamp.State.ON
+			lamp.state = lamp.standing
 		elif missions.wanted(lamp.mission):
 			lamp.state = Lamp.State.BLINK
 		else:

@@ -24,7 +24,7 @@ func test_bad_settings_fall_back() -> void:
 	var menu := Menu.new()
 	menu.path = BAD_PATH
 	menu.load_settings()
-	check(menu.settings.mode == "facile" and menu.settings.quality == "alta", str(menu.settings))
+	check(menu.settings.mode == "classica" and menu.settings.quality == "alta", str(menu.settings))
 	check(menu.settings.volume == 1.0 and menu.settings.camera == "giocatore", str(menu.settings))
 	menu.free()
 	DirAccess.remove_absolute(BAD_PATH)
@@ -56,5 +56,29 @@ func test_flow_and_focus_loss() -> void:
 	main.start_game()
 	await wait(0.3)
 	check(main.game.waiting_ball() != null, "nuova partita senza pallina pronta")
+	tree.paused = false
+	DirAccess.remove_absolute(BAD_PATH)
+
+
+## Con «Dati in partita» la schermata di gioco mostra la velocità della pallina e l'ultimo evento.
+func test_hud_data() -> void:
+	var main: Node = load("res://main.tscn").instantiate()
+	DirAccess.remove_absolute(BAD_PATH)
+	main.menu.path = BAD_PATH
+	main.library = TableLibrary.new("user://test_vuota")
+	tree.root.add_child(main)
+	await tree.process_frame
+	main.menu.settings.data = true
+	main.start_game()
+	await wait(0.2)
+	var bumper: Node3D = main.game.parts.filter(func(p: Part) -> bool: return p is Bumper)[0]
+	var ball: Ball = main.game.balls[0]
+	ball.launched = true
+	ball.place(bumper.position + Vector3(0.7, Ball.RADIUS, 0.0), Vector3(-4.0, 0.0, 0.0))
+	await wait(0.5)
+	var data: Label = main.hud._data
+	check(data.visible and data.text.contains("bumper") and data.text.contains("m/s"), "dati: «%s»" % data.text)
+	main.queue_free()
+	await tree.process_frame
 	tree.paused = false
 	DirAccess.remove_absolute(BAD_PATH)

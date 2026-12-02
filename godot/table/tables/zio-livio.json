@@ -1,0 +1,866 @@
+{
+ "version": 4,
+ "id": "zio-livio",
+ "name": "Zio Livio",
+ "glass": 1.6,
+ "outline": [
+  [
+   -2.7,
+   5.4
+  ],
+  [
+   -2.7,
+   -5.4
+  ],
+  [
+   0.9,
+   -5.4
+  ],
+  [
+   2.7,
+   -5.4,
+   1
+  ],
+  [
+   2.7,
+   -3.6
+  ],
+  [
+   2.7,
+   5.4
+  ]
+ ],
+ "theme": {
+  "title": "ZIO LIVIO",
+  "subtitle": "Fatto in casa, pezzo per pezzo",
+  "emblem": "stella",
+  "background": "sala",
+  "materials": {
+   "cabinet": "legno",
+   "rails": "cromo"
+  },
+  "colors": {
+   "primary": "#1ec8e8",
+   "secondary": "#ff7a1a",
+   "accent": "#3fd46a",
+   "floor_a": "#d9bc8c",
+   "floor_b": "#c49f6c",
+   "sky": "#120e0a",
+   "horizon": "#3b2d1f",
+   "window": "#ffd27a",
+   "rail": "#eef2f4",
+   "ink": "#0a0a12"
+  },
+  "texts": {
+   "bank": "BERSAGLI GIÙ",
+   "wizard": "TUTTI IN COCLEA!",
+   "mission_done": "FATTO!"
+  }
+ },
+ "art": {
+  "motifs": [],
+  "blocks": false
+ },
+ "missions": [
+  {
+   "id": "coclea",
+   "name": "Coclea",
+   "hint": "Manda la pallina nella coclea al centro",
+   "event": "lift",
+   "easy": 2,
+   "classic": 3
+  },
+  {
+   "id": "bersagli",
+   "name": "Bersagli",
+   "hint": "Abbatti un banco di bersagli",
+   "event": "bank",
+   "easy": 1,
+   "classic": 2
+  }
+ ],
+ "finale": {
+  "name": "Gran giro",
+  "hint": "La coclea gira per tutti: centra l’imbocco!",
+  "event": "lift",
+  "balls": 3
+ },
+ "elements": [
+  {
+   "id": "plunger-1",
+   "type": "plunger",
+   "x": 2.43,
+   "z": 4.8
+  },
+  {
+   "id": "gate-2",
+   "type": "gate",
+   "x1": 2.16,
+   "z1": -2.4,
+   "x2": 2.7,
+   "z2": -2.85
+  },
+  {
+   "id": "wall-3",
+   "type": "wall",
+   "x1": 2.16,
+   "z1": -2.4,
+   "x2": 2.16,
+   "z2": 5.4
+  },
+  {
+   "id": "wall-4",
+   "type": "wall",
+   "x1": 2.16,
+   "z1": 4.97,
+   "x2": 2.7,
+   "z2": 4.97
+  },
+  {
+   "id": "flipper-5",
+   "type": "flipper",
+   "x": -0.83,
+   "z": 2.87,
+   "side": "left"
+  },
+  {
+   "id": "flipper-6",
+   "type": "flipper",
+   "x": 1.05,
+   "z": 2.87,
+   "side": "right"
+  },
+  {
+   "id": "flipper-7",
+   "type": "flipper",
+   "x": 1.97,
+   "z": -2.25,
+   "side": "right",
+   "length": 0.66,
+   "angle": 10
+  },
+  {
+   "id": "wall-8",
+   "type": "wall",
+   "x1": -2.7,
+   "z1": 2.62,
+   "x2": 0.11,
+   "z2": 4.02,
+   "material": "plastic",
+   "color": "rail"
+  },
+  {
+   "id": "wall-9",
+   "type": "wall",
+   "x1": 2.12,
+   "z1": 2.86,
+   "x2": 0.11,
+   "z2": 3.98,
+   "material": "plastic",
+   "color": "rail"
+  },
+  {
+   "id": "sling-10",
+   "type": "sling",
+   "points": [
+    [
+     -1.74,
+     0.72
+    ],
+    [
+     -1.88,
+     1.6
+    ],
+    [
+     -1.29,
+     1.77
+    ]
+   ],
+   "color": "rail"
+  },
+  {
+   "id": "sling-11",
+   "type": "sling",
+   "points": [
+    [
+     1.38,
+     0.94
+    ],
+    [
+     1.44,
+     1.78
+    ],
+    [
+     0.88,
+     1.99
+    ]
+   ],
+   "color": "rail"
+  },
+  {
+   "id": "wall-12",
+   "type": "wall",
+   "x1": -2.29,
+   "z1": 1.18,
+   "x2": -2.27,
+   "z2": 2.3,
+   "material": "plastic",
+   "color": "rail",
+   "thickness": 0.05
+  },
+  {
+   "id": "wall-13",
+   "type": "wall",
+   "x1": -2.27,
+   "z1": 2.3,
+   "x2": -0.93,
+   "z2": 2.8,
+   "material": "plastic",
+   "color": "rail",
+   "thickness": 0.05
+  },
+  {
+   "id": "wall-14",
+   "type": "wall",
+   "x1": 1.78,
+   "z1": 1.23,
+   "x2": 1.8,
+   "z2": 2.3,
+   "material": "plastic",
+   "color": "rail",
+   "thickness": 0.05
+  },
+  {
+   "id": "wall-15",
+   "type": "wall",
+   "x1": 1.8,
+   "z1": 2.3,
+   "x2": 1.15,
+   "z2": 2.8,
+   "material": "plastic",
+   "color": "rail",
+   "thickness": 0.05
+  },
+  {
+   "id": "kickback-16",
+   "type": "kickback",
+   "x": -2.47,
+   "z": 0.85,
+   "width": 0.28,
+   "color": "secondary"
+  },
+  {
+   "id": "kickback-17",
+   "type": "kickback",
+   "x": 1.96,
+   "z": 0.85,
+   "width": 0.26,
+   "color": "secondary"
+  },
+  {
+   "id": "rollover-18",
+   "type": "rollover",
+   "x": -2.47,
+   "z": 1.3,
+   "group": "corsie",
+   "color": "rail"
+  },
+  {
+   "id": "rollover-19",
+   "type": "rollover",
+   "x": -2.08,
+   "z": 1.27,
+   "group": "corsie",
+   "color": "rail"
+  },
+  {
+   "id": "lamp-20",
+   "type": "lamp",
+   "x": -2.07,
+   "z": 1.71,
+   "radius": 0.08,
+   "style": "insert",
+   "color": "secondary",
+   "mission": ""
+  },
+  {
+   "id": "lamp-21",
+   "type": "lamp",
+   "x": -2.47,
+   "z": 1.75,
+   "radius": 0.08,
+   "style": "insert",
+   "color": "primary",
+   "mission": ""
+  },
+  {
+   "id": "lamp-22",
+   "type": "lamp",
+   "x": 1.6,
+   "z": 2.12,
+   "radius": 0.08,
+   "style": "insert",
+   "color": "secondary",
+   "mission": ""
+  },
+  {
+   "id": "lamp-23",
+   "type": "lamp",
+   "x": 1.96,
+   "z": 2.09,
+   "radius": 0.08,
+   "style": "insert",
+   "color": "primary",
+   "mission": ""
+  },
+  {
+   "id": "lift-24",
+   "type": "lift",
+   "x": 0.12,
+   "z": -2.19,
+   "angle": 0,
+   "top": 1.26,
+   "radius": 0.18,
+   "width": 0.4,
+   "style": "wire",
+   "color": "accent",
+   "path": [
+    [
+     -0.3,
+     1.1,
+     -2.9
+    ],
+    [
+     -0.87,
+     0.98,
+     -3.36
+    ],
+    [
+     -1.45,
+     0.88,
+     -3.58
+    ],
+    [
+     -1.95,
+     0.8,
+     -3.5
+    ],
+    [
+     -2.26,
+     0.73,
+     -3.17
+    ],
+    [
+     -2.38,
+     0.67,
+     -2.7
+    ],
+    [
+     -2.38,
+     0.61,
+     -2.15
+    ],
+    [
+     -2.36,
+     0.55,
+     -1.6
+    ],
+    [
+     -2.3,
+     0.49,
+     -1.05
+    ],
+    [
+     -2.2,
+     0.43,
+     -0.55
+    ],
+    [
+     -2.1,
+     0.4,
+     -0.15
+    ]
+   ]
+  },
+  {
+   "id": "wall-25",
+   "type": "wall",
+   "x1": 0.33,
+   "z1": -2.15,
+   "x2": 0.47,
+   "z2": -1.78,
+   "material": "plastic",
+   "color": "rail"
+  },
+  {
+   "id": "wall-26",
+   "type": "wall",
+   "x1": 0.33,
+   "z1": -2.25,
+   "x2": 0.33,
+   "z2": -5.4,
+   "material": "plastic",
+   "color": "rail"
+  },
+  {
+   "id": "post-27",
+   "type": "post",
+   "x": -2.59,
+   "z": -1.34,
+   "color": "accent"
+  },
+  {
+   "id": "wall-28",
+   "type": "wall",
+   "x1": -2.7,
+   "z1": -1.36,
+   "x2": -1.47,
+   "z2": -1.33,
+   "material": "rubber",
+   "color": "accent"
+  },
+  {
+   "id": "post-29",
+   "type": "post",
+   "x": -1.47,
+   "z": -1.33,
+   "color": "accent"
+  },
+  {
+   "id": "wall-30",
+   "type": "wall",
+   "x1": -1.47,
+   "z1": -1.33,
+   "x2": -1.19,
+   "z2": -1.19,
+   "material": "rubber",
+   "color": "accent"
+  },
+  {
+   "id": "post-31",
+   "type": "post",
+   "x": -1.19,
+   "z": -1.19,
+   "color": "accent"
+  },
+  {
+   "id": "wall-32",
+   "type": "wall",
+   "x1": -1.19,
+   "z1": -1.19,
+   "x2": -0.66,
+   "z2": -1.49,
+   "material": "rubber",
+   "color": "accent"
+  },
+  {
+   "id": "target-33",
+   "type": "target",
+   "x": -0.56,
+   "z": -1.51,
+   "angle": 10.008,
+   "width": 0.173,
+   "drop": true,
+   "group": "centro",
+   "color": "accent"
+  },
+  {
+   "id": "target-34",
+   "type": "target",
+   "x": -0.389,
+   "z": -1.54,
+   "angle": 10.008,
+   "width": 0.173,
+   "drop": true,
+   "group": "centro",
+   "color": "accent"
+  },
+  {
+   "id": "target-35",
+   "type": "target",
+   "x": -0.219,
+   "z": -1.57,
+   "angle": 10.008,
+   "width": 0.173,
+   "drop": true,
+   "group": "centro",
+   "color": "accent"
+  },
+  {
+   "id": "wall-36",
+   "type": "wall",
+   "x1": -0.671,
+   "z1": -1.643,
+   "x2": -0.161,
+   "z2": -1.733,
+   "material": "plastic",
+   "color": "rail"
+  },
+  {
+   "id": "wall-37",
+   "type": "wall",
+   "x1": -0.12,
+   "z1": -1.6,
+   "x2": -0.09,
+   "z2": -2.12,
+   "material": "rubber",
+   "color": "accent"
+  },
+  {
+   "id": "post-38",
+   "type": "post",
+   "x": -0.4,
+   "z": -1.93,
+   "color": "accent"
+  },
+  {
+   "id": "post-39",
+   "type": "post",
+   "x": -0.19,
+   "z": -1.84,
+   "color": "accent"
+  },
+  {
+   "id": "lamp-40",
+   "type": "lamp",
+   "x": -2.15,
+   "z": -1.8,
+   "radius": 0.08,
+   "style": "insert",
+   "color": "primary",
+   "mission": "",
+   "state": "blink"
+  },
+  {
+   "id": "lamp-41",
+   "type": "lamp",
+   "x": -1.7,
+   "z": -1.9,
+   "radius": 0.08,
+   "style": "insert",
+   "color": "primary",
+   "mission": "",
+   "state": "blink"
+  },
+  {
+   "id": "lamp-42",
+   "type": "lamp",
+   "x": -1.25,
+   "z": -2,
+   "radius": 0.08,
+   "style": "insert",
+   "color": "primary",
+   "mission": "",
+   "state": "blink"
+  },
+  {
+   "id": "post-43",
+   "type": "post",
+   "x": -1.95,
+   "z": -2.66,
+   "color": "accent"
+  },
+  {
+   "id": "post-44",
+   "type": "post",
+   "x": -0.75,
+   "z": -2.75,
+   "color": "accent"
+  },
+  {
+   "id": "label-45",
+   "type": "label",
+   "text": "ZIO LIVIO",
+   "x": -1.3,
+   "z": -2.5,
+   "angle": 0,
+   "color": "secondary",
+   "size": 0.22
+  },
+  {
+   "id": "lamp-46",
+   "type": "lamp",
+   "x": -0.9,
+   "z": -0.6,
+   "radius": 0.08,
+   "style": "insert",
+   "color": "secondary",
+   "mission": "coclea"
+  },
+  {
+   "id": "lamp-47",
+   "type": "lamp",
+   "x": -0.46,
+   "z": -0.85,
+   "radius": 0.08,
+   "style": "insert",
+   "color": "secondary",
+   "mission": "coclea"
+  },
+  {
+   "id": "lamp-48",
+   "type": "lamp",
+   "x": -0.04,
+   "z": -1.11,
+   "radius": 0.08,
+   "style": "insert",
+   "color": "secondary",
+   "mission": "coclea"
+  },
+  {
+   "id": "lamp-49",
+   "type": "lamp",
+   "x": -1.65,
+   "z": -0.67,
+   "radius": 0.08,
+   "style": "insert",
+   "color": "primary",
+   "mission": "",
+   "state": "blink"
+  },
+  {
+   "id": "lamp-50",
+   "type": "lamp",
+   "x": 0.12,
+   "z": -1.42,
+   "angle": 0,
+   "radius": 0.11,
+   "style": "arrow",
+   "mission": "finale",
+   "color": "accent"
+  },
+  {
+   "id": "post-51",
+   "type": "post",
+   "x": 0.43,
+   "z": -5.12,
+   "color": "primary"
+  },
+  {
+   "id": "post-52",
+   "type": "post",
+   "x": 1.51,
+   "z": -5.14,
+   "color": "primary"
+  },
+  {
+   "id": "post-53",
+   "type": "post",
+   "x": 1.46,
+   "z": -4.4,
+   "color": "primary"
+  },
+  {
+   "id": "post-54",
+   "type": "post",
+   "x": 0.45,
+   "z": -4.39,
+   "color": "primary"
+  },
+  {
+   "id": "wall-55",
+   "type": "wall",
+   "x1": 0.43,
+   "z1": -5.12,
+   "x2": 1.51,
+   "z2": -5.14,
+   "material": "rubber",
+   "color": "accent"
+  },
+  {
+   "id": "wall-56",
+   "type": "wall",
+   "x1": 1.51,
+   "z1": -5.14,
+   "x2": 1.46,
+   "z2": -4.4,
+   "material": "rubber",
+   "color": "accent"
+  },
+  {
+   "id": "wall-57",
+   "type": "wall",
+   "x1": 0.43,
+   "z1": -5.12,
+   "x2": 0.45,
+   "z2": -4.39,
+   "material": "rubber",
+   "color": "accent"
+  },
+  {
+   "id": "wall-58",
+   "type": "wall",
+   "x1": 0.45,
+   "z1": -4.39,
+   "x2": 0.71,
+   "z2": -4.42,
+   "material": "rubber",
+   "color": "accent"
+  },
+  {
+   "id": "wall-59",
+   "type": "wall",
+   "x1": 1.28,
+   "z1": -4.42,
+   "x2": 1.46,
+   "z2": -4.4,
+   "material": "rubber",
+   "color": "accent"
+  },
+  {
+   "id": "target-60",
+   "type": "target",
+   "x": 0.805,
+   "z": -4.42,
+   "angle": 0,
+   "width": 0.19,
+   "drop": true,
+   "group": "piastra",
+   "color": "accent"
+  },
+  {
+   "id": "target-61",
+   "type": "target",
+   "x": 0.995,
+   "z": -4.42,
+   "angle": 0,
+   "width": 0.19,
+   "drop": true,
+   "group": "piastra",
+   "color": "accent"
+  },
+  {
+   "id": "target-62",
+   "type": "target",
+   "x": 1.185,
+   "z": -4.42,
+   "angle": 0,
+   "width": 0.19,
+   "drop": true,
+   "group": "piastra",
+   "color": "accent"
+  },
+  {
+   "id": "wall-63",
+   "type": "wall",
+   "x1": 0.71,
+   "z1": -4.57,
+   "x2": 1.28,
+   "z2": -4.57,
+   "material": "plastic",
+   "color": "rail"
+  },
+  {
+   "id": "lamp-64",
+   "type": "lamp",
+   "x": 0.63,
+   "z": -3.82,
+   "radius": 0.08,
+   "style": "insert",
+   "color": "secondary",
+   "mission": "bersagli"
+  },
+  {
+   "id": "lamp-65",
+   "type": "lamp",
+   "x": 1.04,
+   "z": -3.78,
+   "radius": 0.08,
+   "style": "insert",
+   "color": "secondary",
+   "mission": "bersagli"
+  },
+  {
+   "id": "lamp-66",
+   "type": "lamp",
+   "x": 1.48,
+   "z": -3.8,
+   "radius": 0.08,
+   "style": "insert",
+   "color": "secondary",
+   "mission": "bersagli"
+  },
+  {
+   "id": "lamp-67",
+   "type": "lamp",
+   "x": 1.67,
+   "z": -3.83,
+   "radius": 0.07,
+   "style": "bulb",
+   "color": "accent",
+   "mission": "",
+   "flash": "bank"
+  },
+  {
+   "id": "post-68",
+   "type": "post",
+   "x": 1.65,
+   "z": -4.9,
+   "color": "secondary"
+  },
+  {
+   "id": "post-69",
+   "type": "post",
+   "x": 1.92,
+   "z": -4.87,
+   "color": "secondary"
+  },
+  {
+   "id": "post-70",
+   "type": "post",
+   "x": 2.13,
+   "z": -4.8,
+   "color": "secondary"
+  },
+  {
+   "id": "wall-71",
+   "type": "wall",
+   "x1": 1.51,
+   "z1": -5.14,
+   "x2": 1.65,
+   "z2": -4.9,
+   "material": "rubber",
+   "color": "accent"
+  },
+  {
+   "id": "wall-72",
+   "type": "wall",
+   "x1": 1.65,
+   "z1": -4.9,
+   "x2": 1.92,
+   "z2": -4.87,
+   "material": "rubber",
+   "color": "accent"
+  },
+  {
+   "id": "wall-73",
+   "type": "wall",
+   "x1": 1.92,
+   "z1": -4.87,
+   "x2": 2.13,
+   "z2": -4.8,
+   "material": "rubber",
+   "color": "accent"
+  },
+  {
+   "id": "wall-74",
+   "type": "wall",
+   "x1": 2.025,
+   "z1": -4.835,
+   "x2": 1.85,
+   "z2": -3.7,
+   "material": "wood",
+   "color": "secondary"
+  },
+  {
+   "id": "label-75",
+   "type": "label",
+   "text": "ZIO LIVIO",
+   "x": 0.11,
+   "z": 4.75,
+   "angle": 0,
+   "color": "accent",
+   "size": 0.15
+  }
+ ]
+}

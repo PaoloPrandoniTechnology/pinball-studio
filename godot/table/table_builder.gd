@@ -4,6 +4,8 @@ extends RefCounted
 
 const PARTS := {
 	"wall": preload("res://parts/wall.gd"),
+	"post": preload("res://parts/post.gd"),
+	"kickback": preload("res://parts/kickback.gd"),
 	"gate": preload("res://parts/gate.gd"),
 	"bumper": preload("res://parts/bumper.gd"),
 	"sling": preload("res://parts/sling.gd"),
@@ -14,23 +16,29 @@ const PARTS := {
 	"magnet": preload("res://parts/magnet.gd"),
 	"lamp": preload("res://parts/lamp.gd"),
 	"ramp": preload("res://parts/ramp.gd"),
+	"lift": preload("res://parts/lift.gd"),
 	"label": preload("res://parts/label.gd"),
 	"emblem": preload("res://parts/emblem.gd"),
 }
 const OUTLINE_THICKNESS := 0.14
+## faccia inferiore del vetro, se il tavolo non la indica
+const GLASS := 1.1
 
 
 ## Restituisce {root, parts, flippers, plunger}.
-static func build(table: Dictionary, mode: Dictionary, theme: TableTheme) -> Dictionary:
+static func build(table: Dictionary, mode: Dictionary, theme: TableTheme, merge := true) -> Dictionary:
 	var root := Node3D.new()
 	var parts: Array[Part] = []
 	var flippers: Array[Flipper] = []
 	var plunger := Vector3.ZERO
-	surface(root, TableInfo.polygon(table), theme, table.get("art", {}), table.get("images", {}))
+	var glass: float = table.get("glass", GLASS)
+	surface(root, TableInfo.polygon(table), theme, table.get("art", {}), table.get("images", {}), glass)
+	var by_id := {}
 	for e in table.elements:
 		if e.get("only", "") != "" and not (e.only == "facile" and mode.outlane_posts):
 			continue
-		var node := make_element(e, mode, theme)
+		var node := make_element(e, mode, theme, glass)
+		by_id[e.id] = node
 		if node == null:
 			plunger = Vector3(e.x, Ball.RADIUS, e.z)
 			continue
@@ -39,28 +47,64 @@ static func build(table: Dictionary, mode: Dictionary, theme: TableTheme) -> Dic
 			flippers.append(node)
 		else:
 			parts.append(node)
+	link_passages(by_id, plunger)
+	if merge:
+		Shapes.merge_static(root)
 	return {"root": root, "parts": parts, "flippers": flippers, "plunger": plunger}
 
 
-## Il nodo di un singolo elemento; null per il lanciatore, che non ha un nodo di gioco.
-static func make_element(e: Dictionary, mode: Dictionary, theme: TableTheme) -> Node3D:
+## Il nodo di un singolo elemento; null per il lanciatore, che non ha un nodo di gioco. `glass` serve all'elevatore.
+static func make_element(e: Dictionary, mode: Dictionary, theme: TableTheme, glass := GLASS) -> Node3D:
 	if e.type == "plunger":
 		return null
 	if e.type == "flipper":
 		var flipper := Flipper.new()
-		flipper.rest_offset = deg_to_rad(e.get("angle", 0.0))
-		flipper.setup(-1 if e.get("side", "left") == "left" else 1, e.get("size", 1.0) * mode.flipper_length, theme.color(e.get("color", "primary")))
-		flipper.position = Vector3(e.x, 0.0, e.z)
-		flipper.up_speed = 24.0
+		flipper.configure(e, mode.flipper_scale, theme.color(e.get("color", "primary")))
 		return flipper
 	var part: Part = PARTS[e.type].new()
 	var key: String = e.get("color", "rail" if e.type == "wall" else "accent")
 	if part is Wall:
 		(part as Wall).metal = Mats.rail(theme.material_style("rails"), Mats.chrome())
+	if part is Lift:
+		(part as Lift).glass = glass
 	part.setup(e, theme.color(key))
 	return part
 
-static func surface(root: Node3D, outline: PackedVector2Array, theme: TableTheme, art: Dictionary, images := {}) -> void:
+
+## Collega le buche con `to` alla destinazione del passaggio sotterraneo: un'altra buca, un elevatore, l'inizio di una
+## rampa o il lanciatore (`spawn`; in `nodes_by_id` ha valore null). Destinazione mancante, uguale a sé, che non riceve
+## la pallina o che rimanda a questa buca: nessun collegamento, la buca espelle come sempre.
+static func link_passages(nodes_by_id: Dictionary, spawn: Vector3) -> void:
+	for node: Variant in nodes_by_id.values():
+		var kicker := node as Kicker
+		if kicker == null or _loops(kicker, nodes_by_id):
+			continue
+		var to := str(kicker.data.get("to", ""))
+		if to == "" or not nodes_by_id.has(to):
+			continue
+		var target: Variant = nodes_by_id[to]
+		if target == null:
+			kicker.send = func(ball: Ball, _speed: float) -> void:
+				ball.visible = true
+				ball.freeze = false
+				ball.held = false
+				ball.place(spawn)
+		elif target is Kicker or target is Lift or (target is Ramp and (target as Ramp).curve.point_count >= 2):
+			kicker.send = target.receive
+
+
+## Vero se, seguendo i passaggi da `start`, si torna a `start` (anche quando la buca porta a se stessa).
+static func _loops(start: Kicker, nodes_by_id: Dictionary) -> bool:
+	var next: Variant = start
+	for i in nodes_by_id.size():
+		next = nodes_by_id.get(str((next as Kicker).data.get("to", "")))
+		if next == start:
+			return true
+		if not next is Kicker:
+			return false
+	return false
+
+static func surface(root: Node3D, outline: PackedVector2Array, theme: TableTheme, art: Dictionary, images := {}, glass_at := GLASS) -> void:
 	var rect := TableInfo.bounds(outline)
 	var centre := rect.get_center()
 	var floor_body := Shapes.static_body(Shapes.box_shape(Vector3(rect.size.x + 1.0, 0.5, rect.size.y + 1.0)), 0.12, 0.3)
@@ -68,7 +112,7 @@ static func surface(root: Node3D, outline: PackedVector2Array, theme: TableTheme
 	root.add_child(floor_body)
 	# il vetro del cabinet: invisibile, impedisce alla pallina di volare via
 	var glass := Shapes.static_body(Shapes.box_shape(Vector3(rect.size.x + 1.0, 0.2, rect.size.y + 1.0)), 0.05, 0.0)
-	glass.position = Vector3(centre.x, 1.2, centre.y)
+	glass.position = Vector3(centre.x, glass_at + 0.1, centre.y)
 	root.add_child(glass)
 
 	var triangles := Geometry2D.triangulate_polygon(outline)

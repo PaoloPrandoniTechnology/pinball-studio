@@ -22,9 +22,9 @@ func _build() -> void:
 	var plastic: Array = Shapes.prism(points, 0.27, 0.31)
 	add_child(Shapes.mesh_node(plastic[1], glowing(Color(color, 0.75), 0.25)))
 	for p in points:
-		add_child(Shapes.cylinder(0.04, 0.33, Shapes.chrome(), Vector3(p.x, 0.165, p.y)))
-		add_child(Shapes.ring(0.058, 0.024, Mats.rubber(Color(0.92, 0.9, 0.84)), Vector3(p.x, 0.16, p.y)))
-		add_child(Shapes.screw(Vector3(p.x, 0.34, p.y)))
+		add_child(fixed(Shapes.cylinder(0.04, 0.33, Shapes.chrome(), Vector3(p.x, 0.165, p.y))))
+		add_child(fixed(Shapes.ring(0.058, 0.024, Mats.rubber(Color(0.92, 0.9, 0.84)), Vector3(p.x, 0.16, p.y))))
+		add_child(fixed(Shapes.screw(Vector3(p.x, 0.34, p.y))))
 	var a := points[0]
 	var b := points[2] if points[2].distance_to(points[0]) > 0.02 else points[0] + Vector2(0.02, 0.0)
 	var centre := (points[0] + points[1] + points[2]) / 3.0

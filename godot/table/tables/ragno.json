@@ -1,5 +1,5 @@
 {
- "version": 3,
+ "version": 4,
  "id": "ragno",
  "name": "Il Ragno Notturno",
  "theme": {
@@ -585,7 +585,7 @@
    "x": -1.12,
    "z": 1.75,
    "radius": 0.08,
-   "arrow": true,
+   "style": "arrow",
    "angle": 26,
    "mission": "ragnatela",
    "color": "primary"
@@ -596,7 +596,7 @@
    "x": -1.29,
    "z": 1.41,
    "radius": 0.08,
-   "arrow": true,
+   "style": "arrow",
    "angle": 26,
    "mission": "ragnatela",
    "color": "primary"
@@ -607,7 +607,7 @@
    "x": -1.46,
    "z": 1.0699999999999998,
    "radius": 0.08,
-   "arrow": true,
+   "style": "arrow",
    "angle": 26,
    "mission": "ragnatela",
    "color": "primary"
@@ -618,7 +618,7 @@
    "x": -0.74,
    "z": -0.05,
    "radius": 0.1,
-   "arrow": true,
+   "style": "arrow",
    "angle": -18,
    "mission": "criminali",
    "color": "accent"
@@ -629,7 +629,7 @@
    "x": 0.57,
    "z": 1.75,
    "radius": 0.08,
-   "arrow": true,
+   "style": "arrow",
    "angle": -26,
    "mission": "ragnatela",
    "color": "primary"
@@ -640,7 +640,7 @@
    "x": 0.74,
    "z": 1.41,
    "radius": 0.08,
-   "arrow": true,
+   "style": "arrow",
    "angle": -26,
    "mission": "ragnatela",
    "color": "primary"
@@ -651,7 +651,7 @@
    "x": 0.91,
    "z": 1.0699999999999998,
    "radius": 0.08,
-   "arrow": true,
+   "style": "arrow",
    "angle": -26,
    "mission": "ragnatela",
    "color": "primary"
@@ -662,7 +662,7 @@
    "x": 0.19,
    "z": -0.05,
    "radius": 0.1,
-   "arrow": true,
+   "style": "arrow",
    "angle": 18,
    "mission": "criminali",
    "color": "accent"
@@ -673,7 +673,7 @@
    "x": -0.275,
    "z": 0.35,
    "radius": 0.12,
-   "arrow": true,
+   "style": "arrow",
    "angle": 0,
    "mission": "finale",
    "color": "secondary"

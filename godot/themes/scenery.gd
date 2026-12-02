@@ -77,6 +77,7 @@ static func build(theme: TableTheme, rect: Rect2, images := {}) -> Node3D:
 		_:
 			_city(root, theme, rect)
 	_backbox(root, theme, rect, images)
+	Shapes.merge_static(root)
 	return root
 
 

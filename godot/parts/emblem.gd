@@ -5,6 +5,10 @@ extends Part
 const SHAPES := ["ragno", "stella", "cerchio", "corona", "disco", "teschio", "orologio", "gemma", "fulmine", "onda", "luna"]
 
 
+func _init() -> void:
+	still = true
+
+
 func _build() -> void:
 	var node := make(str(data.get("shape", "ragno")), color, 0.0)
 	node.position.y = 0.004

@@ -11,7 +11,10 @@ var pitch := 0.95
 var _preview: Node3D = null
 var _scenery: Node3D = null
 var _nodes := {}  # id elemento → nodo
-var _mode := Modes.get_mode("facile")
+var _mode := Modes.get_mode("classica")
+var _glass := TableBuilder.GLASS
+## ricostruzioni complete dell'anteprima (l'editor le fa solo quando la si guarda)
+var builds := 0
 
 
 func _ready() -> void:
@@ -21,6 +24,7 @@ func _ready() -> void:
 
 
 func rebuild(table: Dictionary) -> void:
+	builds += 1
 	if _preview != null:
 		remove_child(_preview)
 		_preview.queue_free()
@@ -28,11 +32,13 @@ func rebuild(table: Dictionary) -> void:
 		remove_child(_scenery)
 		_scenery.queue_free()
 	_nodes = {}
-	_mode = Modes.for_table(table, "facile")
+	# l'editor mostra le misure vere: quelle della Simulazione
+	_mode = Modes.for_table(table, "classica")
 	_preview = Node3D.new()
 	# il tavolo resta immobile: niente fisica né logica mentre si modifica
 	_preview.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(_preview)
+	_glass = table.get("glass", TableBuilder.GLASS)
 	var theme := TableTheme.of(table)
 	var outline := TableInfo.polygon(table)
 	if outline.size() >= 3:
@@ -57,7 +63,7 @@ func refresh(table: Dictionary, ids: Array) -> void:
 
 
 func _add(e: Dictionary, theme: TableTheme) -> void:
-	var node := TableBuilder.make_element(e, _mode, theme)
+	var node := TableBuilder.make_element(e, _mode, theme, _glass)
 	if node == null:
 		# segnaposto del lanciatore
 		node = Node3D.new()

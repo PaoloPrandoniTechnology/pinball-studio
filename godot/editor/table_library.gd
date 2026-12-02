@@ -14,6 +14,29 @@ func _init(p_folder := "user://tavoli") -> void:
 	folder = p_folder
 
 
+## Al primo avvio della versione 2 copia tavoli e impostazioni della 1 (`v1`), che resta intatta. La modalità
+## non si copia: la 2 parte in Simulazione. Restituisce i file copiati; 0 se la 2 ha già dati suoi o la 1 non c'è.
+static func copy_from_v1(v1: String, to := "user://") -> int:
+	var tables := to.path_join("tavoli")
+	var settings := to.path_join("settings.cfg")
+	if FileAccess.file_exists(settings) or (DirAccess.dir_exists_absolute(tables) and not DirAccess.get_files_at(tables).is_empty()):
+		return 0
+	var copied := 0
+	var old_tables := v1.path_join("tavoli")
+	if DirAccess.dir_exists_absolute(old_tables):
+		DirAccess.make_dir_recursive_absolute(tables)
+		for file in DirAccess.get_files_at(old_tables):
+			if DirAccess.copy_absolute(old_tables.path_join(file), tables.path_join(file)) == OK:
+				copied += 1
+	var old_settings := ConfigFile.new()
+	if old_settings.load(v1.path_join("settings.cfg")) == OK:
+		if old_settings.has_section_key("settings", "mode"):
+			old_settings.erase_section_key("settings", "mode")
+		if old_settings.save(settings) == OK:
+			copied += 1
+	return copied
+
+
 ## Voci {id, name, path, builtin, ok}; un file illeggibile resta in elenco e non viene toccato.
 func list() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []

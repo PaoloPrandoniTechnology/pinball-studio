@@ -6,14 +6,16 @@ extends RefCounted
 const NAMES := {
 	"flipper": "Flipper", "bumper": "Bumper", "sling": "Sling-shot", "target": "Bersaglio", "rollover": "Corsia",
 	"ramp": "Rampa", "kicker": "Buca", "spinner": "Girandola", "magnet": "Magnete", "wall": "Guida",
-	"gate": "Cancelletto", "lamp": "Luce / freccia", "label": "Scritta", "emblem": "Emblema", "plunger": "Lanciatore",
+	"gate": "Cancelletto", "lamp": "Luce", "label": "Scritta", "emblem": "Emblema", "plunger": "Lanciatore",
+	"post": "Paletto", "kickback": "Kickback", "lift": "Elevatore a coclea",
 }
 ## campo che «ridimensiona» ciascun tipo, con il valore predefinito
 const SIZE_FIELD := {
-	"flipper": ["size", 1.0], "bumper": ["radius", 0.31], "target": ["width", 0.32], "spinner": ["width", 0.5],
-	"lamp": ["radius", 0.09], "label": ["size", 0.16], "emblem": ["size", 1.0],
+	"flipper": ["length", Flipper.LENGTH], "bumper": ["radius", Bumper.RADIUS], "target": ["width", Target.WIDTH],
+	"spinner": ["width", Spinner.WIDTH], "lamp": ["radius", Lamp.RADIUS], "post": ["radius", Post.RADIUS],
+	"kickback": ["width", Kickback.WIDTH], "label": ["size", 0.16], "emblem": ["size", 1.0],
 }
-const ROTATABLE := ["flipper", "target", "rollover", "spinner", "lamp", "label", "emblem", "kicker"]
+const ROTATABLE := ["flipper", "target", "rollover", "spinner", "lamp", "label", "emblem", "kicker", "kickback", "lift"]
 const LIMIT := 30.0
 
 
@@ -49,11 +51,19 @@ static func create(type: String, at: Vector2, id: String) -> Dictionary:
 		"spinner":
 			e.merge({"angle": 0.0, "width": 0.5})
 		"lamp":
-			e.merge({"radius": 0.1, "arrow": true, "color": "primary", "mission": ""})
+			e.merge({"radius": 0.1, "style": "arrow", "color": "primary", "mission": ""})
 		"label":
 			e.merge({"angle": 0.0, "size": 0.16, "text": "SCRITTA", "color": "accent"})
 		"emblem":
 			e.merge({"size": 1.0, "shape": "stella", "color": "ink"})
+		"post":
+			e.merge({"radius": Post.RADIUS, "color": "accent"})
+		"kickback":
+			e.merge({"angle": 0.0, "eject": Kickback.EJECT, "power": Kickback.POWER, "color": "accent"})
+		"lift":
+			# rampa d'uscita che scende verso il giocatore, a lato dell'imbocco
+			e.merge({"angle": 0.0, "top": Lift.TOP, "color": "secondary"})
+			e.path = [[x + 0.5, 0.55, z + 0.6], [x + 0.6, 0.3, z + 1.4], [x + 0.6, 0.0, z + 2.2]]
 	return e
 
 
@@ -70,7 +80,22 @@ static func points(e: Dictionary) -> Array[Vector2]:
 		"ramp":
 			for p in e.path:
 				out.append(Vector2(p[0], p[2]))
+		"lift":
+			# l'asse della vite, poi i punti della rampa d'uscita
+			out.append(Vector2(e.x, e.z))
+			for p in e.path:
+				out.append(Vector2(p[0], p[2]))
 	return out
+
+
+## Quota del punto `index` di `points(e)`: rampe e rampa d'uscita dell'elevatore stanno sopra il piano.
+static func height(e: Dictionary, index: int) -> float:
+	match e.type:
+		"ramp":
+			return e.path[index][1]
+		"lift":
+			return e.get("top", Lift.TOP) if index == 0 else e.path[index - 1][1]
+	return 0.0
 
 
 static func set_point(e: Dictionary, index: int, at: Vector2) -> void:
@@ -84,9 +109,18 @@ static func set_point(e: Dictionary, index: int, at: Vector2) -> void:
 			e.points[index] = [x, z]
 		"ramp":
 			e.path[index] = [x, e.path[index][1], z]
+		"lift":
+			if index == 0:
+				e.x = x
+				e.z = z
+			else:
+				e.path[index - 1] = [x, e.path[index - 1][1], z]
 
 
 static func anchor(e: Dictionary) -> Vector2:
+	# l'elevatore ruota e si sposta attorno alla sua vite
+	if e.type == "lift":
+		return Vector2(e.x, e.z)
 	var list := points(e)
 	if list.is_empty():
 		return Vector2(e.x, e.z)
@@ -124,8 +158,9 @@ static func scale(e: Dictionary, factor: float) -> void:
 	if SIZE_FIELD.has(e.type):
 		var field: String = SIZE_FIELD[e.type][0]
 		var range_: Array = TableData.RANGES[field]
-		var low: float = 0.5 if e.type == "flipper" else range_[0]
-		var high: float = 1.8 if e.type == "flipper" else range_[1]
+		# il flipper: le misure dell'editor (il formato accetta anche quelle dei tavoli convertiti)
+		var low: float = 0.4 if e.type == "flipper" else range_[0]
+		var high: float = 1.6 if e.type == "flipper" else range_[1]
 		e[field] = snappedf(clampf(e.get(field, SIZE_FIELD[e.type][1]) * factor, low, high), 0.001)
 	elif not points(e).is_empty():
 		var centre := anchor(e)
@@ -164,7 +199,7 @@ static func distance(e: Dictionary, at: Vector2) -> float:
 				var angle: float = deg_to_rad(-float(e.get("angle", 0.0)))
 				var rest: float = deg_to_rad(30.0 if e.get("side", "left") == "left" else 150.0)
 				var pivot := Vector2(e.x, e.z)
-				var tip: Vector2 = pivot + Vector2.from_angle(rest + angle) * 0.8 * float(e.get("size", 1.0))
+				var tip: Vector2 = pivot + Vector2.from_angle(rest + angle) * float(e.get("length", Flipper.LENGTH))
 				return maxf(0.0, at.distance_to(Geometry2D.get_closest_point_to_segment(at, pivot, tip)) - 0.14)
 			"label":
 				reach = 0.3
@@ -183,5 +218,5 @@ static func distance(e: Dictionary, at: Vector2) -> float:
 	var closed: bool = e.type == "sling"
 	for i in list.size() - (0 if closed else 1):
 		best = minf(best, at.distance_to(Geometry2D.get_closest_point_to_segment(at, list[i], list[(i + 1) % list.size()])))
-	var half: float = e.get("width", 0.5) / 2.0 if e.type == "ramp" else 0.08
+	var half: float = e.get("width", 0.5) / 2.0 if e.type in ["ramp", "lift"] else 0.08
 	return maxf(0.0, best - half)

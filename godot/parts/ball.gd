@@ -58,6 +58,8 @@ func _init() -> void:
 	light.omni_range = 1.1
 	light.position.y = 0.3
 	light.top_level = false
+	light.visible = Stage.deco_lights
+	light.add_to_group("deco_light")
 	add_child(light)
 
 

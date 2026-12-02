@@ -53,6 +53,8 @@ static func plunger(table: Dictionary) -> Vector2:
 
 ## Oltre questa linea (sotto i flipper) la pallina è persa.
 static func drain_z(table: Dictionary) -> float:
+	if table.get("drain") is float or table.get("drain") is int:
+		return float(table.drain)
 	var lowest := -INF
 	for e in of_type(table, "flipper"):
 		lowest = maxf(lowest, e.z)

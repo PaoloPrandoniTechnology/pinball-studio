@@ -7,7 +7,7 @@ signal completed(id: String)
 signal wizard_started()
 
 ## eventi di gioco che una missione può contare
-const EVENTS := ["ramp", "bank", "bumper", "spinner", "lanes", "magnet", "kicker"]
+const EVENTS := ["ramp", "bank", "bumper", "spinner", "lanes", "magnet", "kicker", "lift", "kickback"]
 
 var items: Array = []  # dizionari {id, name, hint, event, total}
 var finale := {}

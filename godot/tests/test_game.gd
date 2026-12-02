@@ -32,6 +32,22 @@ func test_launch_reaches_playfield() -> void:
 		game.free()
 
 
+## Il cancelletto in cima alla corsia non fa rientrare la pallina, anche dopo una lunga attesa sul lanciatore.
+func test_gate_blocks_return() -> void:
+	var game := _game()
+	await wait(1.0)
+	var gate: Gate = game.parts.filter(func(p: Part) -> bool: return p is Gate)[0]
+	var ball := game.balls[0]
+	ball.launched = true
+	# sopra il cancelletto, mentre scende verso la corsia
+	var above := Vector2(gate.data.x2, gate.data.z2).lerp(Vector2(gate.data.x1, gate.data.z1), 0.4) + Vector2(0.0, -0.6)
+	ball.place(Vector3(above.x, Ball.RADIUS, above.y), Vector3(0.0, 0.0, 3.0))
+	await wait(1.0)
+	check(not game.in_lane(ball), "la pallina è rientrata nella corsia: %s" % ball.position)
+	check(ball.get_collision_exceptions().size() <= 1, "eccezioni accumulate: %d" % ball.get_collision_exceptions().size())
+	game.free()
+
+
 func test_ramps() -> void:
 	for part_index in 2:
 		var scores := {}

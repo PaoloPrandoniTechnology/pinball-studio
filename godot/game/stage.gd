@@ -4,6 +4,13 @@ extends Node3D
 
 const PLAYER_EYE := Vector3(0.0, 13.2, 9.5)
 const PLAYER_LOOK := Vector3(0.0, 0.0, 0.35)
+const LEVELS := ["alta", "media", "bassa", "minima"]
+## luci vere concesse alle lampadine, per livello; oltre restano solo luminose
+const LIGHTS := {"alta": 8, "media": 4, "bassa": 0, "minima": 0}
+
+## luci decorative (bumper, pallina, riempimento): spente in Bassa e Minima
+static var deco_lights := true
+static var lamp_lights := 8
 
 var camera := Camera3D.new()
 var camera_mode := "giocatore"  # oppure "segui"
@@ -26,6 +33,44 @@ var _popups := {}
 var _attributes := CameraAttributesPractical.new()
 var _dot := SphereMesh.new()
 var _dot_material := Shapes.material(Color(0.55, 0.8, 1.0, 0.22), 0.0, 1.0, 2.0)
+var _trails: Array[Trail] = []  # una per pallina, per posizione nell'elenco
+var _trail_clock := 0.0
+
+
+## Scia di una pallina: punti creati una volta e riusati a giro.
+class Trail:
+	const DOTS := 12
+	const LIFE := 0.14
+	var dots: Array[MeshInstance3D] = []
+	var life := PackedFloat32Array()
+	var size := PackedFloat32Array()
+	var next := 0
+
+	func _init(parent: Node3D, mesh: Mesh, material: Material) -> void:
+		life.resize(DOTS)
+		size.resize(DOTS)
+		for i in DOTS:
+			var dot := Shapes.mesh_node(mesh, material)
+			dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			dot.visible = false
+			parent.add_child(dot)
+			dots.append(dot)
+
+	func age(delta: float) -> void:
+		for i in DOTS:
+			if life[i] <= 0.0:
+				continue
+			life[i] -= delta
+			dots[i].visible = life[i] > 0.0
+			dots[i].scale = Vector3.ONE * lerpf(0.05, size[i], maxf(0.0, life[i]) / LIFE)
+
+	func drop(at: Vector3, scale: float) -> void:
+		life[next] = LIFE
+		size[next] = scale
+		dots[next].position = at
+		dots[next].scale = Vector3.ONE * scale
+		dots[next].visible = true
+		next = (next + 1) % DOTS
 
 
 func setup() -> void:
@@ -71,6 +116,7 @@ func setup() -> void:
 		lamp.light_color = _theme.color(spec[1])
 		lamp.light_energy = 1.5
 		lamp.omni_range = 5.5
+		lamp.add_to_group("deco_light")
 		add_child(lamp)
 		_fill.append(lamp)
 	_probe.size = Vector3(9, 5, 15)
@@ -125,10 +171,26 @@ func plain_background(value: bool) -> void:
 	_spot.visible = not value
 
 
+## Vero quando gira il motore OpenGL (scelto con Minima o perché manca Vulkan).
+static func minimal() -> bool:
+	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
+
+
 func set_quality(value: String) -> void:
+	if minimal():
+		value = "minima"
 	quality = value
 	var high := value == "alta"
-	var low := value == "bassa"
+	var low := value == "bassa" or value == "minima"
+	deco_lights = not low
+	lamp_lights = LIGHTS.get(value, 0)
+	if is_inside_tree():
+		for light: Node3D in get_tree().get_nodes_in_group("deco_light"):
+			light.visible = deco_lights
+		var lamps := get_tree().get_nodes_in_group("lamp_light")
+		for i in lamps.size():
+			(lamps[i] as Node3D).visible = i < lamp_lights
+	_spot.shadow_enabled = not low
 	_environment.ssao_enabled = not low
 	_environment.ssao_radius = 0.4
 	_environment.ssao_intensity = 2.0
@@ -139,7 +201,10 @@ func set_quality(value: String) -> void:
 	_probe.visible = not low
 	var view := get_viewport()
 	view.msaa_3d = Viewport.MSAA_4X if high else (Viewport.MSAA_DISABLED if low else Viewport.MSAA_2X)
-	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if low else Viewport.SCREEN_SPACE_AA_DISABLED
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if low and not minimal() else Viewport.SCREEN_SPACE_AA_DISABLED
+	# a 1,0 FSR farebbe solo nitidezza: si usa solo quando riduce davvero la risoluzione
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if low and not minimal() else Viewport.SCALING_3D_MODE_BILINEAR
+	view.scaling_3d_scale = 0.75 if low else 1.0
 
 
 func react(name: String, at: Vector3) -> void:
@@ -160,11 +225,18 @@ func react(name: String, at: Vector3) -> void:
 			_shake = 1.5
 
 
-func popup(text: String, at: Vector3, color: Color) -> void:
+## Scritta che sale e sparisce sopra il punto colpito: testo semplice, chiaro su bordo scuro.
+func popup(text: String, at: Vector3) -> void:
 	# la stessa scritta già a schermo non si sovrappone a se stessa
 	if is_instance_valid(_popups.get(text)):
 		return
-	var l := Scenery.label(text, 0.42, color, 1.5)
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = 64
+	l.outline_size = 10
+	l.pixel_size = 0.3 / 64.0
+	l.modulate = Style.TEXT
+	l.outline_modulate = Color(Style.BG, 0.9)
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
 	l.position = Vector3(clampf(at.x, _centre.x - 1.6, _centre.x + 1.3), at.y + 0.5, at.z)
@@ -201,24 +273,27 @@ func _burst(at: Vector3, color: Color, amount: int, speed: float) -> void:
 	p.emitting = true
 
 
-## Scia luminosa: rende la pallina sempre facile da seguire.
-func _trail(balls: Array) -> void:
-	for ball: Node3D in balls:
-		var speed: float = (ball as Ball).linear_velocity.length()
+## Scia luminosa: rende la pallina sempre facile da seguire. Un punto ogni sessantesimo di secondo.
+func _trail(balls: Array, delta: float, drop: bool) -> void:
+	for trail in _trails:
+		trail.age(delta)
+	_trail_clock += delta
+	if not drop or _trail_clock < 1.0 / 60.0:
+		return
+	_trail_clock = 0.0
+	for i in balls.size():
+		var ball := balls[i] as Ball
+		var speed := ball.linear_velocity.length()
 		if speed < 2.0:
 			continue
-		var dot := Shapes.mesh_node(_dot, _dot_material, ball.global_position)
-		add_child(dot)
-		dot.scale = Vector3.ONE * clampf(speed / 14.0, 0.35, 0.85)
-		var tween := dot.create_tween()
-		tween.tween_property(dot, "scale", Vector3.ONE * 0.05, 0.14)
-		tween.tween_callback(dot.queue_free)
+		if i >= _trails.size():
+			_trails.append(Trail.new(self, _dot, _dot_material))
+		_trails[i].drop(ball.global_position, clampf(speed / 14.0, 0.35, 0.85))
 
 
 func update(delta: float, balls: Array) -> void:
 	_time += delta
-	if not menu_view and not get_tree().paused:
-		_trail(balls)
+	_trail(balls, delta, not menu_view and not get_tree().paused)
 	_party = maxf(0.0, _party - delta)
 	_shake = maxf(0.0, _shake - delta * 4.0)
 	for i in _fill.size():

@@ -68,6 +68,22 @@ static func mesh_node(mesh: Mesh, mat: Material, at := Vector3.ZERO) -> MeshInst
 	return node
 
 
+## Tratto di tubo esagonale da a a b (corrimani, fili delle rampe, vite dell'elevatore).
+static func tube(st: SurfaceTool, a: Vector3, b: Vector3, radius: float) -> void:
+	if a.distance_to(b) < 0.001:
+		return
+	var dir := (b - a).normalized()
+	var right := dir.cross(Vector3.UP)
+	right = right.normalized() if right.length() > 0.001 else Vector3.RIGHT
+	var over := right.cross(dir)
+	for i in 6:
+		var n0 := right * cos(i * TAU / 6.0) + over * sin(i * TAU / 6.0)
+		var n1 := right * cos((i + 1) * TAU / 6.0) + over * sin((i + 1) * TAU / 6.0)
+		for v in [[a, n0], [b, n0], [b, n1], [a, n0], [b, n1], [a, n1]]:
+			st.set_normal(v[1])
+			st.add_vertex(v[0] + v[1] * radius)
+
+
 static func box(size: Vector3, mat: Material, at := Vector3.ZERO) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = size
@@ -161,3 +177,82 @@ static func tapered(length: float, r0: float, r1: float) -> PackedVector2Array:
 		var a := -PI / 2.0 + PI * i / 8.0
 		points.append(Vector2(length, 0.0) + Vector2(cos(a), sin(a)) * r1)
 	return points
+
+
+## Unisce le mesh ferme sotto `root` in una per aspetto: poche decine di disegni al posto di centinaia.
+## Restano a parte flipper, pezzi che si muovono o si illuminano (`Part.still` falso), nodi con meta `keep`,
+## materiali che lampeggiano (meta `base`) e trasparenti. Restituisce quante mesh sono state tolte.
+static func merge_static(root: Node3D) -> int:
+	var groups := {}
+	_gather(root, Transform3D.IDENTITY, groups)
+	var removed := 0
+	for key: Array in groups:
+		var list: Array = groups[key]
+		if list.size() < 2:
+			continue
+		var st := SurfaceTool.new()
+		for item: Array in list:
+			st.append_from((item[0] as MeshInstance3D).mesh, 0, item[1])
+		var first: MeshInstance3D = list[0][0]
+		var merged := mesh_node(st.commit(), first.material_override)
+		merged.cast_shadow = first.cast_shadow
+		root.add_child(merged)
+		for item: Array in list:
+			var node: MeshInstance3D = item[0]
+			if node.get_child_count() > 0:
+				node.mesh = null
+			else:
+				node.get_parent().remove_child(node)
+				node.queue_free()
+			removed += 1
+	return removed
+
+
+const _SAME_FORMAT := Mesh.ARRAY_FORMAT_NORMAL | Mesh.ARRAY_FORMAT_TANGENT | Mesh.ARRAY_FORMAT_TEX_UV \
+	| Mesh.ARRAY_FORMAT_COLOR | Mesh.ARRAY_FORMAT_INDEX
+
+
+## Dentro un pezzo che si muove (`only_fixed`) si uniscono solo i nodi segnati con `Part.fixed()`.
+static func _gather(node: Node, xf: Transform3D, groups: Dictionary, only_fixed := false) -> void:
+	for child in node.get_children():
+		var item := child as Node3D
+		if item == null or not item.visible or item is Flipper or item.has_meta("keep"):
+			continue
+		var partial := (only_fixed and not item.has_meta("fixed")) or (item is Part and not (item as Part).still)
+		var here := xf * item.transform
+		var mesh := item as MeshInstance3D
+		# con una scala non uniforme SurfaceTool deformerebbe le normali (il ragno diventerebbe grigio)
+		var scale := here.basis.get_scale().abs()
+		var uniform := is_equal_approx(scale.x, scale.y) and is_equal_approx(scale.y, scale.z)
+		if mesh != null and not partial and uniform and _mergeable(mesh):
+			var key := _look(mesh.material_override as BaseMaterial3D) + [mesh.cast_shadow, _format(mesh.mesh)]
+			if not groups.has(key):
+				groups[key] = []
+			groups[key].append([mesh, here])
+		_gather(item, here, groups, partial)
+
+
+static func _mergeable(node: MeshInstance3D) -> bool:
+	var m := node.material_override as BaseMaterial3D
+	return node.mesh != null and m != null and not m.has_meta("base") and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED \
+		and _format(node.mesh) >= 0
+
+
+## Attributi dei vertici (solo mesh a triangoli di una superficie, altrimenti -1): si uniscono solo mesh uguali.
+static func _format(mesh: Mesh) -> int:
+	if mesh is PrimitiveMesh:
+		return Mesh.ARRAY_FORMAT_NORMAL | Mesh.ARRAY_FORMAT_TANGENT | Mesh.ARRAY_FORMAT_TEX_UV | Mesh.ARRAY_FORMAT_INDEX
+	var arrays := mesh as ArrayMesh
+	if arrays == null or arrays.get_surface_count() != 1 or arrays.surface_get_primitive_type(0) != Mesh.PRIMITIVE_TRIANGLES:
+		return -1
+	return arrays.surface_get_format(0) & _SAME_FORMAT
+
+
+## Le proprietà che i materiali del programma usano: due materiali con gli stessi valori si disegnano insieme.
+static func _look(m: BaseMaterial3D) -> Array:
+	return [m.albedo_color, m.albedo_texture, m.metallic, m.metallic_texture, m.roughness, m.roughness_texture,
+		m.normal_enabled, m.normal_texture, m.normal_scale, m.emission_enabled, m.emission, m.emission_energy_multiplier,
+		m.emission_texture, m.emission_operator, m.clearcoat_enabled, m.clearcoat, m.clearcoat_roughness, m.uv1_triplanar,
+		m.uv1_world_triplanar, m.uv1_scale, m.uv1_offset, m.shading_mode, m.cull_mode, m.texture_filter, m.rim_enabled,
+		m.ao_enabled, m.heightmap_enabled, m.refraction_enabled, m.billboard_mode, m.vertex_color_use_as_albedo,
+		m.specular_mode, m.diffuse_mode, m.no_depth_test, m.metallic_specular, m.get_class()]

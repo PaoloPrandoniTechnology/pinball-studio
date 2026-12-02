@@ -21,7 +21,7 @@ func _game(table: Dictionary, mode := "facile") -> Game:
 
 func test_all_presets_are_clean() -> void:
 	var tables := _builtins()
-	check(tables.size() >= 9, "preset presenti: %d" % tables.size())
+	check(tables.size() >= 10, "preset presenti: %d" % tables.size())
 	var names := {}
 	for table in tables:
 		var report := Validator.check(table)
@@ -80,7 +80,11 @@ func test_autoplay_every_preset() -> void:
 		var charge_for := 0.5
 		var step := 1.0 / 60.0
 		var frame := 0
-		while frame < 60 * 220:
+		# solo gli eventi dei pezzi che il tavolo ha
+		var required := ["bumper", "kicker", "bank", "lift", "mission_progress"].filter(func(e: String) -> bool:
+			return e == "mission_progress" or Validator._can_happen(table, e))
+		# il giocatore è casuale: se un evento raro (un banco piccolo) manca dopo 220 s, si gioca ancora, fino a 7 volte tanto
+		while frame < 60 * 220 or (frame < 60 * 220 * 7 and required.any(func(e: String) -> bool: return not seen.has(e))):
 			if game == null or game.rules.over:
 				if game != null:
 					game.free()
@@ -111,8 +115,8 @@ func test_autoplay_every_preset() -> void:
 		var keys := spots.keys()
 		keys.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return spots[a] > spots[b])
 		var worst: float = float(spots[keys[0]]) / samples if not keys.is_empty() else 0.0
-		print("     %s: sosta massima %d%% in %s | %s" % [table.id, roundi(worst * 100), keys.slice(0, 1),
-			", ".join(["ramp", "bank", "kicker", "bumper", "mission_done", "wizard", "drain", "magnet", "lanes", "spinner"].map(func(k: String) -> String: return "%s %d" % [k, seen.get(k, 0)]))])
+		print("     %s (%d s): sosta massima %d%% in %s | %s" % [table.id, roundi(frame / 60.0), roundi(worst * 100), keys.slice(0, 1),
+			", ".join(["ramp", "bank", "kicker", "bumper", "lift", "kickback", "mission_done", "wizard", "drain", "magnet", "lanes", "spinner"].map(func(k: String) -> String: return "%s %d" % [k, seen.get(k, 0)]))])
 		check(worst < 0.2, "%s: la pallina resta ferma troppo spesso in %s" % [table.id, keys[0]])
-		for event: String in ["bumper", "kicker", "bank", "mission_progress"]:
+		for event: String in required:
 			check(seen.get(event, 0) > 0, "%s: mai visto %s" % [table.id, event])
